@@ -18,12 +18,14 @@ CRM B2B per AiChain Solutions — gestione lead, pipeline commerciale, email aut
 | | |
 |---|---|
 | **Fasi** | 3–20 complete · Agent platform A–G |
-| **Test backend** | 394 (pytest) |
+| **Test** | 422 backend (pytest, in locale) + 29 frontend (Vitest, in CI su `ef89687`) |
 | **Router API** | 30 |
 | **Sezioni frontend** | 21 (it/en) |
 | **Deploy prod** | In pausa — secrets GCP incompleti (`mongodb-uri`, Resend, Apollo) |
 
-Ultimo aggiornamento: 2026-10-23 · `34ae2eb`
+Ultima verifica: 2026-12-01 · `ef89687`
+
+> ⚠️ La configurazione di deploy ha problemi aperti. Prima di usare le sequenze su dati esistenti, controllare le vecchie iscrizioni. Inoltre **gli invii a freddo sono bloccati**. Dettagli e prossimi passi: [Stato del progetto](docs/wiki/07_Stato_Progetto.md).
 
 ### Moduli consegnati
 
@@ -35,7 +37,24 @@ Ultimo aggiornamento: 2026-10-23 · `34ae2eb`
 - **CRM Agent (A–G)**: chat, tool (create/update lead, deals, tasks…), config goal/soul/rules, skills stile Claude, goals auto-update, knowledge search, planner multi-step, azioni approvate
 - **PDF**: fpdf2 (proposte, fatture, executive brief)
 
-## Avvio Locale
+## Avvio con Docker (consigliato)
+
+Serve solo Docker. Dettagli: [ADR-003](docs/wiki/04_ADRs/003_Docker_Compose_Locale.md).
+
+```bash
+cp .env.example .env              # solo se .env non esiste; inserire i valori Firebase per il login
+docker compose up -d --build      # avvia MongoDB, backend e frontend
+docker compose run --rm seed      # solo al primo avvio: utenti e dati di esempio
+docker compose ps                 # i tre servizi devono essere "healthy"
+docker compose logs -f backend    # log
+docker compose down               # ferma tutto e conserva i dati (con -v li CANCELLA)
+```
+
+Dopo una modifica al codice o alle variabili `NEXT_PUBLIC_*`, usare di nuovo `--build`. I dati sono separati da quelli del container `mongodb-crm`.
+
+**Login senza credenziali Firebase (solo locale):** aggiungere `-f docker-compose.yml -f docker-compose.local-auth.yml` subito dopo `docker compose` in tutti i comandi. Poi eseguire `run --rm create-admin` per scegliere la password di `admin@aichain.it`. ⚠️ Mai in produzione: vedi [ADR-004](docs/wiki/04_ADRs/004_Login_Locale_Emulatore.md).
+
+## Avvio manuale (sviluppo)
 
 ```bash
 # 1. MongoDB
@@ -60,7 +79,7 @@ python init_db.py
 
 **URLs:**
 - CRM: http://localhost:3000
-- API Docs: http://localhost:8088/api/docs
+- API Docs: http://localhost:8088/docs (solo con `DEBUG=true`; con Docker usare `/openapi.json`)
 - Health: http://localhost:8088/api/health
 
 **LLM locale agent:** server OpenAI-compatible su `http://localhost:1235/v1` (es. Bionic). Il model id con `/` (tipo `nvidia/nemotron-3-nano-4b`) viene prefissato automaticamente con `openai/` per litellm.
@@ -79,7 +98,7 @@ CRM-AICHAIN/
 │   │   ├── services/             # Business logic
 │   │   ├── schemas/              # Pydantic models
 │   │   └── tasks/                # Cloud Tasks handlers
-│   ├── tests/                    # 394 test (pytest)
+│   ├── tests/                    # 422 test (pytest)
 │   ├── init_db.py                # MongoDB indexes
 │   └── seed_local.py             # Dev seed data
 ├── frontend/
@@ -130,7 +149,7 @@ source venv/bin/activate
 python -m pytest tests/ -v
 ```
 
-394 test che coprono: security, CORS, input validation, rate limiting, CRUD, analytics, email sequences, notifications, export, agent tools, LLM settings, PDF, workflows, competitor monitor.
+422 test (quelli del servizio sequenze richiedono MongoDB) che coprono: security, CORS, input validation, rate limiting, CRUD, analytics, email sequences, notifications, export, agent tools, LLM settings, PDF, workflows, competitor monitor.
 
 ## Ambiente
 

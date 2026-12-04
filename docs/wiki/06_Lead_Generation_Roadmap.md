@@ -4,6 +4,12 @@
 > Origine: valutazione di progetti open source per la ricerca lead (ottobre–dicembre 2026).
 > Obiettivo: portare nel CRM le strategie migliori trovate, **senza dipendere da Apollo o altri servizi a pagamento**, per il mercato Italia/UE.
 
+> ⛔ **Aggiornamento del 2026-12-01: invii a freddo bloccati.**
+> - **Resend** vieta cold outreach e contatti raccolti tramite scraping.
+> - **In Italia** il legittimo interesse non sostituisce il consenso per le email promozionali. L'eccezione "soft spam" riguarda i già clienti.
+>
+> F3, F5, F6, i KPI e il pilota vanno rivisti **dopo un parere legale**. Le parti sugli invii a freddo restano come proposta storica e **non autorizzano a implementarli o attivarli**. Completare la Fase 1 non basta a sbloccarli. Fonti, problemi del codice e ordine di lavoro: [[07_Stato_Progetto]].
+
 ---
 
 ## 1. Decisioni prese
@@ -13,8 +19,8 @@
 | Target | Studi professionali (commercialisti, consulenti del lavoro, legali), PMI italiane, Enterprise/UE |
 | Apollo | **Resta, ma facoltativo.** La pipeline gratuita è quella principale; Apollo si attiva solo se la chiave è configurata |
 | Fonte aziende | **OpenStreetMap + siti aziendali** come base. Scraper di Google Maps **solo in pilota**, a basso volume, isolato |
-| Invio | Nessuna email parte senza approvazione umana finché i KPI del pilota non sono verdi |
-| LinkedIn | **Nessuna automazione** (viola i termini di LinkedIn). Solo bozze da copiare a mano |
+| Invio | Nessuna email parte senza approvazione umana finché i KPI del pilota non sono verdi. **Invii a freddo bloccati** (vedi sopra) |
+| LinkedIn | **Nessuna automazione** (viola i termini di LinkedIn). Solo bozze da copiare a mano. ⚠️ Il codice attuale non rispetta ancora questa decisione (P7 in [[07_Stato_Progetto]]) |
 
 ---
 
@@ -37,17 +43,17 @@
 
 ## 3. Cosa c'è già nel CRM e cosa manca
 
-Verificato sul codice al commit `995a16e`.
+Ricontrollato sul codice al commit `ef89687` (2026-12-01). "C'è" indica che il codice esiste, non che funzioni senza problemi. I codici P rimandano a [[07_Stato_Progetto]], che contiene anche lo stato di F1–F15.
 
 | Funzione | Stato | Dove |
 |---|---|---|
-| Arricchimento dal sito (rispetta robots.txt, rate limit, tech stack) | ✅ c'è | `services/enrichment_service.py` |
+| Arricchimento dal sito (robots.txt, rate limit, tech stack) e da LinkedIn | ⚠️ da correggere (P7, P12) | `services/enrichment_service.py` |
 | Punteggio lead | ✅ c'è | `services/scoring_service.py` |
 | Segmentazione / filtri salvati | ✅ c'è | `segmentation_service.py`, `saved_filter_service.py` |
-| Sequenze email + disiscrizione per sequenza | ✅ c'è | `email_sequence_service.py` |
-| Invio email (Resend EU) | ✅ c'è | `email_service.py` |
-| GDPR: export, cancellazione, consensi append-only | ✅ c'è | `gdpr_service.py` |
-| Approvazioni umane (HITL) dell'agent | ✅ c'è | `agent_governance.py` |
+| Sequenze email + disiscrizione definitiva per sequenza | ✅ corrette (P1–P4) | `email_sequence_service.py` |
+| Invio email (Resend EU) | ✅ c'è, **solo con opt-in** | `email_service.py` |
+| GDPR: export, cancellazione, consensi append-only | ⚠️ incompleto (P9, P10) | `gdpr_service.py` |
+| Approvazioni umane (HITL) dell'agent | ⚠️ aggirabili (P8), non collegate alle sequenze | `agent_governance.py` |
 | Skill modificabili dell'agent | ✅ c'è | `agent_skills_service.py` |
 | Apollo | ✅ c'è (a pagamento) | `apollo_service.py` |
 | **Fonte gratuita per trovare aziende** | ❌ manca | — |
@@ -57,14 +63,14 @@ Verificato sul codice al commit `995a16e`.
 | **Gestione rimbalzi + blocco automatico** | ❌ manca | — |
 | **Warmup del dominio e tetto giornaliero** | ❌ manca | — |
 | **Controllo automatico prima dell'invio** | ❌ manca | — |
-| **Base giuridica registrata per ogni lead (legittimo interesse)** | ❌ manca | — |
-| Gestione risposte (intento, stop sequenza alla risposta) | ❓ da verificare | — |
+| **Base giuridica registrata per ogni lead** | 🟡 parziale | consensi dei form e nota negli import Apollo; il legittimo interesse non autorizza le email promozionali |
+| **Gestione risposte email** (intento, stop sequenza alla risposta) | ❌ manca | solo i messaggi WhatsApp in arrivo |
 
 ---
 
 ## 4. Funzioni da aggiungere
 
-Ordinate per priorità. **La Fase 1 è obbligatoria prima di inviare qualsiasi email a freddo.**
+Ordinate per priorità. **La Fase 1 è necessaria, ma non sblocca gli invii a freddo.** Prima di qualsiasi campagna consentita servono anche un'outbox minima (F14), il riconoscimento degli opt-out e lo stop alla risposta (F15).
 
 ### Fase 1 — Sicurezza di invio e compliance (prima di tutto)
 
@@ -103,6 +109,9 @@ Blocca l'email se trova uno di questi casi:
 - Pulsante per mettere in pausa tutti gli invii.
 
 **F6. Base giuridica per ogni lead** *(GDPR)*
+
+> ⛔ Da riscrivere dopo il parere legale. La regola "Italia → B2B con legittimo interesse documentato" **non va implementata** per le email promozionali.
+
 - Campi nuovi sul lead: `dataSource` (es. `osm`, `website`, `maps_pilot`, `apollo`, `form`), `legalBasis` (`legitimate_interest` / `consent`), `legalBasisNote` (perché questa persona dovrebbe essere interessata), `collectedAt`.
 - Si riusa il registro consensi append-only esistente.
 - Informativa art. 14 GDPR inclusa nella prima email: chi siamo, dove abbiamo preso il dato, come opporsi.
@@ -178,7 +187,7 @@ Regole: tutto si copia a mano; massimo 20 inviti al giorno, indicato nella UI. I
 - Tasti rapidi: A approva, E modifica, R rifiuta, J/K naviga. Niente "approva tutto" di default.
 - Il passaggio all'invio automatico è una scelta esplicita dell'admin, per segmento.
 
-**F15. Gestione risposte** *(da verificare cosa esiste già)*
+**F15. Gestione risposte** *(verificato: per le email non esiste nulla)*
 - Classificazione: interessato / obiezione / non ora / opt-out / fuori ufficio / rimbalzo.
 - Stop della sequenza appena arriva una risposta.
 - Se il prospect chiede un contratto o un prezzo, la conversazione passa a un umano.
@@ -233,5 +242,7 @@ Tutti gli endpoint passano da `require_sales` (o `require_admin` dove indicato).
 2. **Verifica email:** VM dedicata con porta 25 (circa 5–10 €/mese, stima) o rinunciamo alla verifica SMTP e usiamo solo il controllo MX + pattern?
 3. **Approvazioni:** chi approva l'outbox? Solo admin o anche i commerciali?
 4. **Volumi:** quanti invii a freddo al giorno a regime? (consigliato: max 50 per casella, più caselle)
-5. **Gestione risposte:** cosa fa oggi il CRM quando un lead risponde a una sequenza? (va verificato nel codice prima della F15)
-6. **Segmenti prioritari:** da quale target partiamo nel pilota? Consiglio: commercialisti in 1–2 province, il segmento più omogeneo e con siti più completi.
+5. ~~**Gestione risposte:** cosa fa oggi il CRM quando un lead risponde a una sequenza?~~ **Risposta (2026-12-01):** nulla. Le risposte email non vengono lette e la sequenza non si ferma.
+6. **Segmenti prioritari:** da quale target partiamo nel pilota? Consiglio: commercialisti in 1–2 province, il segmento più omogeneo e con siti più completi. Per ora vale solo per ricerca e qualifica, non per gli invii.
+7. **Acquisizione con consenso:** quali canali usiamo per ottenere contatti con un consenso valido? Chi segue il parere legale?
+8. **Aziende senza email:** creiamo un'entità separata o rendiamo facoltativa l'email del lead? Oggi è obbligatoria. Da decidere prima di F7.

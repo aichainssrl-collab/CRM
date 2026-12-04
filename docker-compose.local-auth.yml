@@ -1,0 +1,70 @@
+# Login SOLO locale con l'emulatore Firebase Auth (ADR-004). Mai in produzione:
+# l'emulatore accetta token non firmati e salva le password in chiaro.
+#
+# Va sempre usato insieme al file principale:
+#   docker compose -f docker-compose.yml -f docker-compose.local-auth.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.local-auth.yml run --rm create-admin
+services:
+  firebase-auth:
+    build:
+      context: ./docker/firebase-auth
+    image: aichain-crm-firebase-auth:local
+    init: true
+    restart: unless-stopped
+    # Tempo per salvare gli account prima dell'arresto
+    stop_grace_period: 30s
+    volumes:
+      - firebase_auth_data:/data
+    ports:
+      - "127.0.0.1:9099:9099"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9099/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    depends_on:
+      firebase-auth:
+        condition: service_healthy
+    # Progetto "demo-" e nessuna credenziale: non si collega a un Firebase reale
+    environment:
+      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+      FIREBASE_PROJECT_ID: demo-aichain-crm
+      FIREBASE_STORAGE_BUCKET: demo-aichain-crm.appspot.com
+      GOOGLE_APPLICATION_CREDENTIALS_JSON: ""
+
+  frontend:
+    # Nome diverso, per non confonderla con l'immagine che usa il Firebase reale
+    image: aichain-crm-frontend:local-auth
+    build:
+      args:
+        NEXT_PUBLIC_LOCAL_AUTH_URL: http://localhost:9099
+        # Valori finti: l'emulatore non controlla la chiave
+        NEXT_PUBLIC_FIREBASE_API_KEY: demo-local-api-key
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: localhost
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-aichain-crm
+        NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: demo-aichain-crm.appspot.com
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "0"
+        NEXT_PUBLIC_FIREBASE_APP_ID: demo-local
+
+  # Parte solo su richiesta: crea l'admin locale o ne cambia la password
+  create-admin:
+    image: aichain-crm-backend:local
+    profiles: [tools]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      firebase-auth:
+        condition: service_healthy
+    environment:
+      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: crm-aichain-db
+    volumes:
+      - ./docker/firebase-auth/create_admin.py:/app/create_admin.py:ro
+    command: python create_admin.py
+
+volumes:
+  firebase_auth_data:

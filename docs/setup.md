@@ -1,5 +1,7 @@
 # Setup locale — AiChain CRM
 
+> Per avviare tutto con Docker, vedi "Avvio con Docker" nel `README.md` e l'[ADR-003](wiki/04_ADRs/003_Docker_Compose_Locale.md). Questa pagina descrive l'avvio manuale.
+
 ## Prerequisiti
 
 - Docker (per MongoDB)
@@ -95,7 +97,7 @@ pip install -r requirements.txt
 cp .env.example .env             # compilare con i valori dev
 
 uvicorn app.main:app --host 0.0.0.0 --port 8088 --reload
-# Docs: http://localhost:8088/api/docs
+# Docs: http://localhost:8088/docs (solo con DEBUG=true)
 ```
 
 ### Variabili d'ambiente backend (`.env`)

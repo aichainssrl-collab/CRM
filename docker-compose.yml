@@ -1,56 +1,103 @@
-version: "3.8"
+# AiChain CRM in locale: frontend, backend e MongoDB.
+#
+#   docker compose up -d --build            avvia tutto
+#   docker compose run --rm seed            dati di esempio (solo al primo avvio)
+#   docker compose down                     ferma tutto (i dati restano nel volume)
+#
+# CRM: http://localhost:3000 · API: http://localhost:8088/api/health
+# Configurazione opzionale in .env (vedi .env.example). Senza i valori Firebase
+# i servizi partono, ma non si può fare il login.
+name: aichain-crm
 
 services:
-  # --- BACKEND ---
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    # Nessuna porta pubblicata: MongoDB non ha password, lo usa solo il backend.
+    # Per accedere: docker compose exec mongodb mongosh crm-aichain-db
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   backend:
     build:
       context: ./backend
-    ports:
-      - "8000:8080"
-    environment:
-      - PORT=8080
-      - ENVIRONMENT=development
-      # Variabili per emulatori
-      - FIRESTORE_EMULATOR_HOST=firestore-emulator:8080
-      - FIREBASE_AUTH_EMULATOR_HOST=auth-emulator:9099
+    image: aichain-crm-backend:local
+    restart: unless-stopped
     depends_on:
-      - firestore-emulator
-      - auth-emulator
-    volumes:
-      - ./backend/app:/app/app # Live reload del codice
-    command: >
-      uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    # Questi valori hanno la precedenza su .env: il backend locale
+    # non può collegarsi per errore a un database remoto.
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: crm-aichain-db
+      ALLOWED_ORIGINS: '["http://localhost:3000"]'
+      DEBUG: "false"
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8088:8080"
+    healthcheck:
+      # /api/health risponde 200 anche se MongoDB non è raggiungibile
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request as u; assert json.load(u.urlopen('http://127.0.0.1:8080/api/health', timeout=4))['status'] == 'ok'"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
 
-  # --- FRONTEND ---
   frontend:
     build:
       context: ./frontend
-      target: builder # Usiamo il builder in dev per hot-reload
-    ports:
-      - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
-      - NEXT_PUBLIC_FIREBASE_API_KEY=dummy-key
-      - NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=dummy-auth-domain
-      - NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-project
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
-    command: npm run dev
+      args:
+        # Next.js fissa questi valori durante la build: se cambiano, usare --build
+        BACKEND_URL: http://backend:8080
+        NEXT_PUBLIC_API_URL: http://localhost:8088
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+        NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:-}
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+    image: aichain-crm-frontend:local
+    restart: unless-stopped
     depends_on:
-      - backend
-
-  # --- EMULATORI FIREBASE ---
-  firestore-emulator:
-    image: mtlynch/firestore-emulator-docker:latest
+      backend:
+        condition: service_healthy
     ports:
-      - "8080:8080" # Porta API
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/it/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # Parte solo su richiesta: docker compose run --rm seed
+  seed:
+    image: aichain-crm-backend:local
+    profiles: [tools]
+    depends_on:
+      mongodb:
+        condition: service_healthy
     environment:
-      - FIRESTORE_PROJECT_ID=demo-project
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: crm-aichain-db
+    volumes:
+      - ./backend/init_db.py:/app/init_db.py:ro
+      - ./backend/seed_local.py:/app/seed_local.py:ro
+    command: sh -c "python init_db.py && python seed_local.py"
 
-  auth-emulator:
-    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
-    ports:
-      - "9099:9099" # Porta Auth
-    command: gcloud beta emulators auth start --host-port=0.0.0.0:9099 --project=demo-project
+volumes:
+  mongodb_data:

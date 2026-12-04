@@ -45,7 +45,12 @@ function ensureApp(): FirebaseApp {
 function requireAuth(): Auth {
   if (!_auth) {
     _auth = getAuth(ensureApp());
-    if (
+    // Login locale con Docker (ADR-004). Variabile distinta da USE_EMULATOR,
+    // che è già attiva in una pipeline cloud. Solo indirizzi di questo PC.
+    const localAuthUrl = process.env.NEXT_PUBLIC_LOCAL_AUTH_URL ?? "";
+    if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(localAuthUrl)) {
+      connectAuthEmulator(_auth, localAuthUrl, { disableWarnings: true });
+    } else if (
       process.env.NODE_ENV === "development" &&
       process.env.NEXT_PUBLIC_USE_EMULATOR === "true" &&
       !_auth.emulatorConfig

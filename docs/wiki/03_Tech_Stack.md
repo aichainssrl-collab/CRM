@@ -7,7 +7,10 @@
 - **Design System**: Charter-inspired — navy primario, sfondo perla, card bianche
 - **Componenti UI**: shadcn/ui (base-ui/react internamente) — **obbligatorio per tutti i componenti UI**
 - **Data Fetching**: TanStack React Query v5
-- **Form & Validazione**: react-hook-form + zod
+- **Form**: react-hook-form (`zod` non è tra le dipendenze)
+- **Lingue**: next-intl (italiano e inglese)
+- **Grafici**: recharts
+- **Test**: Vitest + Testing Library
 - **Auth**: Firebase Auth SDK (Client) — solo per ottenere il JWT
 
 ## Backend
@@ -16,6 +19,11 @@
 - **Validazione**: Pydantic v2
 - **Database Driver**: motor (MongoDB Async)
 - **Auth**: firebase-admin SDK — verifica JWT, non usa Firestore
+- **LLM**: litellm (più provider, anche locali)
+- **Scraping**: Scrapling + Playwright; per LinkedIn vedi P7 in [[07_Stato_Progetto]]
+- **PDF**: fpdf2
+- **Import Excel**: openpyxl
+- **Rate limiting**: slowapi
 - **Test**: pytest, pytest-asyncio
 - **Porta**: 8088 (sviluppo locale)
 
@@ -47,7 +55,8 @@ docker start mongodb-crm
 
 ## Cloud & DevOps
 - **Cloud**: Google Cloud Platform (europe-west1)
-- **Container**: Docker (backend + MongoDB in locale)
-- **CI/CD**: Cloud Build → Artifact Registry EU → Cloud Run
-- **Email**: Resend API (server EU)
+- **Container**: Docker Compose in locale (frontend, backend e MongoDB), vedi [[04_ADRs/003_Docker_Compose_Locale|ADR-003]]. Per il login locale: emulatore Firebase Auth (`firebase-tools` 15.35.0), vedi [[04_ADRs/004_Login_Locale_Emulatore|ADR-004]]
+- **CI**: GitHub Actions (pytest, TypeScript, Vitest; non esegue `next build`)
+- **Deploy**: Cloud Build → Artifact Registry EU → Cloud Run. Prima di usarlo, risolvere P5 in [[07_Stato_Progetto]]
+- **Email**: Resend API (server EU), **solo per destinatari con opt-in: vietato il cold outreach**
 - **Storage**: Firebase Storage (europe-west1)

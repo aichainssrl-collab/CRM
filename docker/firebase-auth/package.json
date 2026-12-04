@@ -1,0 +1,8 @@
+{
+  "name": "aichain-crm-firebase-auth-emulator",
+  "private": true,
+  "description": "Emulatore Firebase Auth, solo per l'uso locale (ADR-004)",
+  "dependencies": {
+    "firebase-tools": "15.35.0"
+  }
+}

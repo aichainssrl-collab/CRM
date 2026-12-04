@@ -1,6 +1,8 @@
 # AiChain CRM — Guida per sviluppatori Claude
 
 > 🧠 **NOTA IMPORTANTE PER GLI LLM**: Questo progetto utilizza una Wiki (Obsidian Vault) situata in `docs/wiki/` per mantenere la memoria di progetto.
+> - Parti da `docs/wiki/07_Stato_Progetto.md`: stato verificato, problemi aperti, vincoli e documenti obsoleti.
+> - ⛔ **Non implementare né attivare email a freddo:** Resend le vieta e in Italia il legittimo interesse non sostituisce il consenso per le email promozionali. Dettagli nella stessa pagina.
 > - Consulta **sempre** i file in `docs/wiki/` prima di fare scelte architetturali.
 > - Se aggiungi nuove librerie, paradigmi o prendi decisioni tecniche, **aggiorna** la Wiki e/o crea un nuovo ADR in `docs/wiki/04_ADRs/`.
 
@@ -28,11 +30,30 @@ CRM B2B per AiChain Solutions. Stack reale:
 - **Storage**: Firebase Storage (europe-west1)
 - **Email**: Resend API su server EU (api.eu.resend.com)
 
-Specifiche complete: `CRM_ARCHITECTURE_PHASE1_v2.md`
+Specifiche storiche della Fase 1: `docs/CRM_ARCHITECTURE_PHASE1_v2.md` (per lo stato attuale vedi `docs/wiki/07_Stato_Progetto.md`)
 
 ---
 
-## 🚀 Avvio locale — Procedura corretta
+## 🐳 Avvio con Docker Compose (consigliato)
+
+Dettagli: `docs/wiki/04_ADRs/003_Docker_Compose_Locale.md`.
+
+```bash
+cp .env.example .env              # solo se .env non esiste; inserire i valori Firebase per il login
+docker compose up -d --build      # avvia MongoDB, backend e frontend
+docker compose run --rm seed      # solo al primo avvio: utenti e dati di esempio
+docker compose ps                 # i tre servizi devono essere "healthy"
+docker compose logs -f backend    # log
+docker compose down               # ferma tutto e conserva i dati (con -v li CANCELLA)
+```
+
+Dopo una modifica al codice o alle variabili `NEXT_PUBLIC_*`, usare di nuovo `--build`. I dati sono separati da quelli del container `mongodb-crm`.
+
+**Login senza credenziali Firebase (solo locale):** aggiungere `-f docker-compose.yml -f docker-compose.local-auth.yml` subito dopo `docker compose` in tutti i comandi. Poi eseguire `run --rm create-admin` per scegliere la password di `admin@aichain.it`. ⚠️ Mai in produzione: vedi `docs/wiki/04_ADRs/004_Login_Locale_Emulatore.md`.
+
+---
+
+## 🚀 Avvio locale manuale (sviluppo)
 
 ### Ordine di avvio obbligatorio
 
@@ -50,7 +71,7 @@ docker ps | grep mongodb-crm
 cd /Users/fred/dev/CRM-AICHAIN/backend
 source venv/bin/activate
 uvicorn app.main:app --host 0.0.0.0 --port 8088 --reload
-# Docs: http://localhost:8088/api/docs
+# Docs: http://localhost:8088/docs (solo con DEBUG=true)
 
 # PASSO 3: Frontend Next.js (in un altro terminale)
 cd /Users/fred/dev/CRM-AICHAIN/frontend
@@ -69,7 +90,7 @@ python seed_local.py   # se esiste
 ```
 
 Se lo script non esiste, creare manualmente gli utenti nel DB. Gli utenti devono avere:
-- Campo `uid` corrispondente al Firebase Auth UID
+- Campo `_id` uguale al Firebase Auth UID (`deps.py` cerca per `_id`, non per `uid`)
 - Campo `role`: `"admin"` o `"sales"`
 - Campo `isActive`: `true`
 - Campo `email`: email dell'utente Firebase
