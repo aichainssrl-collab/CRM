@@ -132,7 +132,10 @@ async def enroll_lead(
     body: EnrollRequest,
     user: UserRecord = Depends(require_sales),
 ):
-    result = await svc.enroll_lead(seq_id, body.leadId)
+    try:
+        result = await svc.enroll_lead(seq_id, body.leadId)
+    except svc.EnrollmentConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if result is None:
         raise HTTPException(status_code=404, detail="Sequenza o lead non trovato")
     return result
@@ -156,7 +159,10 @@ async def pause_enrollment(
     enrollment_id: str,
     user: UserRecord = Depends(require_sales),
 ):
-    result = await svc.pause_enrollment(seq_id, enrollment_id)
+    try:
+        result = await svc.pause_enrollment(seq_id, enrollment_id)
+    except svc.EnrollmentConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not result:
         raise HTTPException(status_code=404, detail="Enrollment non trovato")
     return result
@@ -168,7 +174,10 @@ async def resume_enrollment(
     enrollment_id: str,
     user: UserRecord = Depends(require_sales),
 ):
-    result = await svc.resume_enrollment(seq_id, enrollment_id)
+    try:
+        result = await svc.resume_enrollment(seq_id, enrollment_id)
+    except svc.EnrollmentConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     if not result:
         raise HTTPException(status_code=404, detail="Enrollment non trovato")
     return result

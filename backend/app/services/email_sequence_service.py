@@ -10,6 +10,62 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Dopo un invio fallito si riprova lo stesso step; esauriti i tentativi
+# l'iscrizione va in pausa. La chiave di idempotenza Resend evita i doppi invii
+# dopo un timeout, ma vale 24 ore: process_due_enrollments va eseguito
+# regolarmente (almeno ogni ora) perché i tentativi restino in quella finestra.
+MAX_SEND_ATTEMPTS = 3
+SEND_RETRY_DELAY = timedelta(hours=1)
+
+
+class EnrollmentConflictError(Exception):
+    """Operazione non ammessa per lo stato dell'iscrizione (es. disiscritta)."""
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Motor restituisce date UTC senza fuso orario: lo aggiunge."""
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+
+def _find_enrollment(seq: Optional[dict], enrollment_id: str) -> Optional[dict]:
+    enrollments = (seq or {}).get("enrollments") or []
+    return next((e for e in enrollments if e["id"] == enrollment_id), None)
+
+
+def _is_opted_out(seq: dict, lead: dict) -> bool:
+    """True se il lead (o la stessa email) si è disiscritto da questa sequenza."""
+    email = (lead.get("email") or "").strip().lower()
+    for enr in seq.get("enrollments") or []:
+        if enr.get("status") != "unsubscribed":
+            continue
+        if enr.get("leadId") == lead["_id"]:
+            return True
+        if email and (enr.get("leadEmail") or "").strip().lower() == email:
+            return True
+    return False
+
+
+async def _update_enrollment(
+    seq_id: str, enrollment_id: str, fields: dict, **expected
+) -> Optional[dict]:
+    """
+    Aggiorna in modo atomico solo i campi indicati, se l'iscrizione corrisponde
+    ancora a `expected`. Così non si sovrascrive una disiscrizione concorrente.
+    """
+    doc = await db["email_sequences"].find_one_and_update(
+        {
+            "_id": seq_id,
+            "deletedAt": None,
+            "enrollments": {"$elemMatch": {"id": enrollment_id, **expected}},
+        },
+        {"$set": {
+            **{f"enrollments.$.{key}": value for key, value in fields.items()},
+            "updatedAt": utcnow(),
+        }},
+        return_document=True,
+    )
+    return _find_enrollment(doc, enrollment_id)
+
 
 async def create_sequence(data: dict, created_by: str) -> dict:
     """Create a new email sequence with steps."""
@@ -76,6 +132,9 @@ async def enroll_lead(seq_id: str, lead_id: str) -> Optional[dict]:
     if not lead:
         return None
 
+    if _is_opted_out(seq, lead):
+        raise EnrollmentConflictError("Il lead si è disiscritto da questa sequenza")
+
     # Evita doppia iscrizione alla stessa sequenza
     existing = seq.get("enrollments") or []
     for enr in existing:
@@ -90,27 +149,100 @@ async def enroll_lead(seq_id: str, lead_id: str) -> Optional[dict]:
         "id": new_id(),
         "leadId": lead_id,
         "leadEmail": lead.get("email"),
-        "leadName": f"{lead.get('firstName', '')} {lead.get('lastName', '')}".strip() or lead.get("email"),
+        "leadName": f"{lead.get('firstName') or ''} {lead.get('lastName') or ''}".strip() or lead.get("email"),
         "currentStep": 0,
         "status": "active",  # active | paused | completed | unsubscribed
         "startedAt": now,
         "nextSendAt": first_send,
+        "sendAttempts": 0,
         "completedAt": None,
     }
 
-    await db["email_sequences"].update_one(
-        {"_id": seq_id},
+    result = await db["email_sequences"].update_one(
+        {
+            "_id": seq_id,
+            "deletedAt": None,
+            "enrollments": {"$not": {"$elemMatch": {
+                "leadId": lead_id,
+                "status": {"$in": ["active", "paused", "unsubscribed"]},
+            }}},
+        },
         {"$push": {"enrollments": enrollment}, "$set": {"updatedAt": now}},
     )
 
-    # Send first step immediately
+    if result.matched_count == 0:
+        raise EnrollmentConflictError("L'iscrizione è cambiata nel frattempo: riprova")
+
+    # Primo step subito, se la sequenza è attiva. L'iscrizione è già salvata:
+    # in caso di errore ci riprova process_due_enrollments.
     if steps:
-        await _send_step(lead, seq, 0)
+        try:
+            await _deliver_step(seq_id, enrollment["id"], 0)
+        except Exception:
+            logger.exception("[SEQUENCE] Primo invio fallito (enrollment=%s)", enrollment["id"])
 
-    return enrollment
+    return _find_enrollment(await get_sequence(seq_id), enrollment["id"]) or enrollment
 
 
-async def _send_step(lead: dict, sequence: dict, step_index: int) -> bool:
+async def _deliver_step(seq_id: str, enrollment_id: str, step_index: int) -> str:
+    """
+    Unico punto di invio degli step. Rilegge lo stato subito prima di inviare,
+    così valgono anche pause e disiscrizioni arrivate nel frattempo.
+
+    Ritorna: "sent" (inviato ora) | "done" (niente da inviare) |
+             "skipped" (invio non ammesso) | "failed" (da riprovare).
+    """
+    seq = await get_sequence(seq_id)
+    enrollment = _find_enrollment(seq, enrollment_id)
+    if (
+        not enrollment
+        or not seq.get("isActive")
+        or enrollment["status"] != "active"
+        or enrollment["currentStep"] != step_index
+    ):
+        return "skipped"
+
+    expected = {"status": "active", "currentStep": step_index}
+
+    if step_index >= len(seq.get("steps", [])):
+        return "done"  # step rimosso dalla sequenza dopo l'iscrizione
+
+    lead = await db["leads"].find_one({"_id": enrollment["leadId"], "deletedAt": None})
+    if not lead:
+        await _update_enrollment(seq_id, enrollment_id, {"status": "paused"}, **expected)
+        return "skipped"
+
+    if _is_opted_out(seq, lead):
+        await _update_enrollment(
+            seq_id, enrollment_id,
+            {"status": "unsubscribed", "completedAt": utcnow(), "nextSendAt": None},
+            **expected,
+        )
+        return "skipped"
+
+    already_sent = await db["email_sends"].find_one({
+        "enrollmentId": enrollment_id,
+        "stepIndex": step_index,
+    })
+    if already_sent:
+        return "done"
+
+    if await _send_step(lead, seq, enrollment_id, step_index):
+        return "sent"
+
+    attempts = (enrollment.get("sendAttempts") or 0) + 1
+    fields = {"sendAttempts": attempts, "nextSendAt": utcnow() + SEND_RETRY_DELAY}
+    if attempts >= MAX_SEND_ATTEMPTS:
+        fields["status"] = "paused"
+    logger.warning(
+        "[SEQUENCE] Invio fallito (enrollment=%s step=%s tentativo=%s/%s)",
+        enrollment_id, step_index, attempts, MAX_SEND_ATTEMPTS,
+    )
+    await _update_enrollment(seq_id, enrollment_id, fields, **expected)
+    return "failed"
+
+
+async def _send_step(lead: dict, sequence: dict, enrollment_id: str, step_index: int) -> bool:
     """Send a single step email to a lead."""
     steps = sequence.get("steps", [])
     if step_index >= len(steps):
@@ -123,13 +255,14 @@ async def _send_step(lead: dict, sequence: dict, step_index: int) -> bool:
     # Personalize
     first_name = lead.get("firstName") or ""
     body_html = body_html.replace("{firstName}", first_name)
-    body_html = body_html.replace("{company}", lead.get("companyName", ""))
+    body_html = body_html.replace("{company}", lead.get("companyName") or "")
     subject = subject.replace("{firstName}", first_name)
 
     email_id = await send_email(
         to=lead["email"],
         subject=subject,
         html=body_html,
+        idempotency_key=f"sequence/{enrollment_id}/{step_index}",
     )
 
     if email_id:
@@ -138,7 +271,8 @@ async def _send_step(lead: dict, sequence: dict, step_index: int) -> bool:
         # Log the send
         await db["email_sends"].insert_one({
             "_id": new_id(),
-            "sequenceId": sequence["_id"],
+            "sequenceId": sequence["id"],
+            "enrollmentId": enrollment_id,
             "leadId": lead["_id"],
             "stepIndex": step_index,
             "emailId": email_id,
@@ -149,114 +283,118 @@ async def _send_step(lead: dict, sequence: dict, step_index: int) -> bool:
     return email_id is not None
 
 
-async def advance_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
-    """Advance an enrollment to the next step."""
-    seq = await get_sequence(seq_id)
-    if not seq:
-        return None
+async def advance_enrollment(
+    seq_id: str, enrollment_id: str, from_step: Optional[int] = None
+) -> Optional[dict]:
+    """
+    Advance an enrollment to the next step.
 
-    enrollments = seq.get("enrollments", [])
-    enrollment = next((e for e in enrollments if e["id"] == enrollment_id), None)
+    from_step: se indicato, avanza solo se l'iscrizione è ancora a quello step.
+    """
+    seq = await get_sequence(seq_id)
+    enrollment = _find_enrollment(seq, enrollment_id)
     if not enrollment or enrollment["status"] != "active":
         return None
 
+    current_step = enrollment["currentStep"]
+    if from_step is not None and current_step != from_step:
+        return None
+
     steps = seq.get("steps", [])
-    next_step = enrollment["currentStep"] + 1
+    next_step = current_step + 1
+    delay_days = None
 
     if next_step >= len(steps):
         # Sequence complete
-        enrollment["status"] = "completed"
-        enrollment["completedAt"] = utcnow()
-        enrollment["nextSendAt"] = None
+        fields = {"status": "completed", "completedAt": utcnow(), "nextSendAt": None}
     else:
-        enrollment["currentStep"] = next_step
         # Calculate next send time from step delay
         delay_days = steps[next_step].get("delayDays", 3)
-        enrollment["nextSendAt"] = utcnow() + timedelta(days=delay_days)
+        fields = {
+            "currentStep": next_step,
+            "nextSendAt": utcnow() + timedelta(days=delay_days),
+            "sendAttempts": 0,
+        }
 
-        # Send immediately if delay is 0
-        lead = await db["leads"].find_one({"_id": enrollment["leadId"], "deletedAt": None})
-        if lead and delay_days == 0:
-            await _send_step(lead, seq, next_step)
-
-    # Update enrollment in DB
-    await db["email_sequences"].update_one(
-        {"_id": seq_id, "enrollments.id": enrollment_id},
-        {"$set": {"enrollments.$": enrollment, "updatedAt": utcnow()}},
+    updated = await _update_enrollment(
+        seq_id, enrollment_id, fields, status="active", currentStep=current_step
     )
+    if updated and delay_days == 0:
+        # Send immediately if delay is 0
+        await _deliver_step(seq_id, enrollment_id, next_step)
+        updated = _find_enrollment(await get_sequence(seq_id), enrollment_id)
 
-    return enrollment
+    return updated
 
 
 async def pause_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
-    return await _set_enrollment_status(seq_id, enrollment_id, "paused")
+    return await _set_enrollment_status(
+        seq_id, enrollment_id, {"status": "paused"}, allowed_from=["active", "paused"]
+    )
 
 
 async def resume_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
-    return await _set_enrollment_status(seq_id, enrollment_id, "active")
+    return await _set_enrollment_status(
+        seq_id, enrollment_id, {"status": "active", "sendAttempts": 0},
+        allowed_from=["active", "paused"],
+    )
 
 
 async def unsubscribe_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
-    return await _set_enrollment_status(seq_id, enrollment_id, "unsubscribed")
-
-
-async def _set_enrollment_status(seq_id: str, enrollment_id: str, status: str) -> Optional[dict]:
-    seq = await get_sequence(seq_id)
-    if not seq:
-        return None
-
-    enrollments = seq.get("enrollments", [])
-    enrollment = next((e for e in enrollments if e["id"] == enrollment_id), None)
-    if not enrollment:
-        return None
-
-    enrollment["status"] = status
-    if status == "unsubscribed":
-        enrollment["completedAt"] = utcnow()
-        enrollment["nextSendAt"] = None
-
-    await db["email_sequences"].update_one(
-        {"_id": seq_id, "enrollments.id": enrollment_id},
-        {"$set": {"enrollments.$": enrollment, "updatedAt": utcnow()}},
+    return await _set_enrollment_status(
+        seq_id, enrollment_id,
+        {"status": "unsubscribed", "completedAt": utcnow(), "nextSendAt": None},
     )
-    return enrollment
+
+
+async def _set_enrollment_status(
+    seq_id: str,
+    enrollment_id: str,
+    fields: dict,
+    allowed_from: Optional[list[str]] = None,
+) -> Optional[dict]:
+    expected = {"status": {"$in": allowed_from}} if allowed_from else {}
+    updated = await _update_enrollment(seq_id, enrollment_id, fields, **expected)
+    if updated:
+        return updated
+
+    current = _find_enrollment(await get_sequence(seq_id), enrollment_id)
+    if not current:
+        return None
+    raise EnrollmentConflictError(
+        f"Operazione non consentita: lo stato dell'iscrizione è «{current['status']}»"
+    )
 
 
 async def process_due_enrollments() -> int:
-    """Process enrollments whose nextSendAt is due. Call from cron/handler."""
+    """
+    Process enrollments whose nextSendAt is due. Call from cron/handler.
+
+    Ritorna il numero di step scaduti inviati.
+    """
     now = utcnow()
     processed = 0
 
     cursor = db["email_sequences"].find({"isActive": True, "deletedAt": None})
     async for seq in cursor:
-        seq = _to_dict(seq)
-        steps = seq.get("steps", [])
+        seq_id = seq["_id"]
         for enrollment in seq.get("enrollments", []):
             if enrollment["status"] != "active":
                 continue
             next_send = enrollment.get("nextSendAt")
-            if not next_send or next_send > now:
+            if not next_send or _as_utc(next_send) > now:
                 continue
 
-            # Send current step
-            lead = await db["leads"].find_one({"_id": enrollment["leadId"], "deletedAt": None})
-            if not lead:
-                enrollment["status"] = "paused"
-                continue
-
-            step_idx = enrollment["currentStep"]
-            # Check if we already sent this step (don't resend on re-process)
-            already_sent = await db["email_sends"].find_one({
-                "sequenceId": seq["_id"],
-                "leadId": enrollment["leadId"],
-                "stepIndex": step_idx,
-            })
-            if not already_sent:
-                await _send_step(lead, seq, step_idx)
-                processed += 1
-
-            # Advance to next
-            await advance_enrollment(seq["_id"], enrollment["id"])
+            step_index = enrollment["currentStep"]
+            try:
+                outcome = await _deliver_step(seq_id, enrollment["id"], step_index)
+                if outcome == "sent":
+                    processed += 1
+                if outcome in ("sent", "done"):
+                    await advance_enrollment(seq_id, enrollment["id"], from_step=step_index)
+            except Exception:
+                # Un errore su un'iscrizione non deve bloccare le altre
+                logger.exception("[SEQUENCE] Errore (enrollment=%s)", enrollment["id"])
 
     return processed
 

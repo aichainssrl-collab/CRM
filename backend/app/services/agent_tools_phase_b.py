@@ -393,7 +393,10 @@ async def _enroll_sequence(args: dict, user_id: str) -> dict:
     lead = await _find_lead_doc(args.get("leadEmail"), args.get("leadQuery"))
     if not lead:
         return _err("Lead non trovato")
-    enr = await ess.enroll_lead(seq_id, lead["_id"])
+    try:
+        enr = await ess.enroll_lead(seq_id, lead["_id"])
+    except ess.EnrollmentConflictError as exc:
+        return _err(str(exc))
     if not enr:
         return _err("Iscrizione fallita (sequenza o lead assente)")
     return _ok(f"Lead {lead.get('email')} iscritto alla sequenza", enrollment=enr)

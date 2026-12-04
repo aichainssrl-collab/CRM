@@ -13,12 +13,17 @@ async def send_email(
     html: str,
     reply_to: str = None,
     attachments: list[dict] | None = None,
+    idempotency_key: str | None = None,
 ) -> str | None:
     """Invia email tramite Resend API EU. Ritorna l'ID email o None se fallisce.
 
     attachments: [{"filename": str, "content": base64_str}] (Resend format).
+    idempotency_key: stessa chiave = nessun doppio invio da Resend per 24 ore.
     """
-    result = await send_email_ex(to, subject, html, reply_to=reply_to, attachments=attachments)
+    result = await send_email_ex(
+        to, subject, html,
+        reply_to=reply_to, attachments=attachments, idempotency_key=idempotency_key,
+    )
     return result.get("id") if result.get("ok") else None
 
 
@@ -28,6 +33,7 @@ async def send_email_ex(
     html: str,
     reply_to: str = None,
     attachments: list[dict] | None = None,
+    idempotency_key: str | None = None,
 ) -> dict:
     """
     Invio email con esito strutturato per l'agent.
@@ -49,11 +55,15 @@ async def send_email_ex(
     if attachments:
         payload["attachments"] = attachments
 
+    headers = {"Authorization": f"Bearer {settings.RESEND_API_KEY}"}
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             resp = await client.post(
                 RESEND_EU_URL,
-                headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
+                headers=headers,
                 json=payload,
             )
             resp.raise_for_status()

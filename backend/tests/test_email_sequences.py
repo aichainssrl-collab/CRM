@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, patch, MagicMock
 from app.main import app
 from app.deps import require_sales, require_admin, UserRecord
+from app.services import email_service
+from app.services.email_sequence_service import EnrollmentConflictError
 
 client = TestClient(app)
 
@@ -160,6 +162,42 @@ def test_unsubscribe_enrollment():
         resp = client.post("/api/v1/email-sequences/seq-123/enrollments/enroll-1/unsubscribe")
     assert resp.status_code == 200
     assert resp.json()["status"] == "unsubscribed"
+
+
+@pytest.mark.parametrize("path, func", [
+    ("enroll", "enroll_lead"),
+    ("enrollments/enroll-1/pause", "pause_enrollment"),
+    ("enrollments/enroll-1/resume", "resume_enrollment"),
+])
+def test_enrollment_conflict_returns_409(path, func):
+    """Uno stato non ammesso (es. lead disiscritto) restituisce 409 con il motivo."""
+    with patch(
+        f"app.routers.email_sequences.svc.{func}",
+        new_callable=AsyncMock,
+        side_effect=EnrollmentConflictError("Lead disiscritto"),
+    ):
+        resp = client.post(f"/api/v1/email-sequences/seq-123/{path}", json={"leadId": "lead-1"})
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "Lead disiscritto"
+
+
+@pytest.mark.asyncio
+async def test_send_email_passes_idempotency_key():
+    """La chiave arriva a Resend nell'header, solo quando è indicata."""
+    response = MagicMock()
+    response.json.return_value = {"id": "email-1"}
+    http = MagicMock()
+    http.__aenter__ = AsyncMock(return_value=http)
+    http.__aexit__ = AsyncMock(return_value=False)
+    http.post = AsyncMock(return_value=response)
+
+    with patch.object(email_service.settings, "RESEND_API_KEY", "test-key"),          patch("app.services.email_service.httpx.AsyncClient", return_value=http):
+        await email_service.send_email("a@example.com", "Oggetto", "<p>x</p>", idempotency_key="k1")
+        await email_service.send_email("a@example.com", "Oggetto", "<p>x</p>")
+
+    first, second = [call.kwargs["headers"] for call in http.post.await_args_list]
+    assert first["Idempotency-Key"] == "k1"
+    assert "Idempotency-Key" not in second
 
 
 def test_get_stats():
