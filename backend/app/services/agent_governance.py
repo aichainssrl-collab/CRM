@@ -157,12 +157,20 @@ async def list_pending_approvals(user_id: Optional[str] = None) -> list[dict]:
     return out
 
 
+def is_approval_request(reason: str) -> bool:
+    """True se il motivo di blocco è una richiesta di approvazione (non un divieto)."""
+    r = (reason or "").lower()
+    return "approvazione" in r or "approval" in r
+
+
 def requires_approval(tool: str, args: dict, guard_reason: str) -> bool:
-    """True if this tool invocation must be paused for human approval."""
+    """
+    True if this tool invocation must be paused for human approval.
+
+    P8: il flag `confirm` negli argomenti NON conta — può essere impostato dal
+    modello. Solo un'approvazione verificata dal server (flag `approved` su
+    `run_tool`) permette l'esecuzione.
+    """
     if tool not in APPROVAL_TOOLS:
-        # deal di grande valore con reason approval
-        return "approvazione" in (guard_reason or "").lower() or "approval" in (guard_reason or "").lower()
-    # confirm=true esplicito = l'utente ha già approvato in chat
-    if args.get("confirm") is True:
-        return False
+        return is_approval_request(guard_reason)
     return True

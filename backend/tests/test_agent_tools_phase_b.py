@@ -60,7 +60,7 @@ async def test_list_tasks_tool():
 async def test_delete_lead_requires_confirm():
     res = await b._delete_lead({"email": "x@y.it"}, "u1")
     assert res["ok"] is False
-    assert "confirm" in res["error"].lower()
+    assert "approvazione" in res["error"].lower()
 
 
 @pytest.mark.asyncio

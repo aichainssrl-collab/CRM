@@ -159,9 +159,9 @@ async def _search_leads(args: dict, user_id: str) -> dict:
 
 
 async def _delete_lead(args: dict, user_id: str) -> dict:
-    """Soft delete — richiede confirm=true (guardrail HITL-lite)."""
+    """Soft delete — eseguibile solo con approvazione umana verificata dal server (P8)."""
     if not args.get("confirm"):
-        return _err("Azione distruttiva: ripeti con confirm=true dopo conferma dell'utente")
+        return _err("Azione distruttiva: richiede approvazione umana dall'area Approvazioni")
     lead = await _find_lead_doc(args.get("email"), args.get("query"))
     if not lead:
         return _err("Lead non trovato")
@@ -176,7 +176,7 @@ async def _delete_lead(args: dict, user_id: str) -> dict:
 
 async def _delete_deal(args: dict, user_id: str) -> dict:
     if not args.get("confirm"):
-        return _err("Azione distruttiva: ripeti con confirm=true")
+        return _err("Azione distruttiva: richiede approvazione umana dall'area Approvazioni")
     deal_id = args.get("dealId")
     if not deal_id:
         return _err("dealId obbligatorio")
@@ -427,7 +427,7 @@ async def _send_whatsapp(args: dict, user_id: str) -> dict:
     if not conv_id or not body:
         return _err("conversationId e body obbligatori")
     if not args.get("confirm"):
-        return _err("Invio messaggio esterno: ripeti con confirm=true dopo conferma")
+        return _err("Invio messaggio esterno: richiede approvazione umana dall'area Approvazioni")
     try:
         msg = await ws.send_message(conv_id, body, sent_by=user_id)
     except ValueError as exc:
@@ -558,20 +558,18 @@ PHASE_B_TOOL_DEFS: list[dict] = [
     }},
     {"type": "function", "function": {
         "name": "delete_lead",
-        "description": "Elimina un lead (soft delete). Richiede confirm=true",
+        "description": "Elimina un lead (soft delete). Richiede approvazione umana",
         "parameters": {"type": "object", "properties": {
             "email": {"type": "string"},
             "query": {"type": "string"},
-            "confirm": {"type": "boolean"},
-        }, "required": ["confirm"]},
+        }, "required": []},
     }},
     {"type": "function", "function": {
         "name": "delete_deal",
-        "description": "Elimina un deal (soft delete). Richiede confirm=true",
+        "description": "Elimina un deal (soft delete). Richiede approvazione umana",
         "parameters": {"type": "object", "properties": {
             "dealId": {"type": "string"},
-            "confirm": {"type": "boolean"},
-        }, "required": ["dealId", "confirm"]},
+        }, "required": ["dealId"]},
     }},
     {"type": "function", "function": {
         "name": "move_deal_stage",
@@ -686,12 +684,11 @@ PHASE_B_TOOL_DEFS: list[dict] = [
     }},
     {"type": "function", "function": {
         "name": "send_whatsapp",
-        "description": "Invia messaggio WhatsApp. Richiede confirm=true",
+        "description": "Invia messaggio WhatsApp. Richiede approvazione umana",
         "parameters": {"type": "object", "properties": {
             "conversationId": {"type": "string"},
             "body": {"type": "string"},
-            "confirm": {"type": "boolean"},
-        }, "required": ["conversationId", "body", "confirm"]},
+        }, "required": ["conversationId", "body"]},
     }},
     {"type": "function", "function": {
         "name": "list_calendar_events",

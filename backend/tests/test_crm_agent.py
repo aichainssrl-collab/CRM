@@ -492,7 +492,8 @@ def test_send_email_mock_resend_when_fake_key():
     assert mock_acts.insert_one.await_count == 1
 
 
-def test_send_email_real_resend_id_logged():
+@pytest.mark.asyncio
+async def test_send_email_real_resend_id_logged():
     """When Resend returns an id, agent reports sent + emailId and logs activity."""
     mock_leads = MagicMock()
     mock_leads.find_one = AsyncMock(
@@ -521,19 +522,17 @@ def test_send_email_real_resend_id_logged():
             "error": None,
             "from": "noreply@test.com",
         }
-        resp = client.post(
-            "/api/v1/agent/tools/send_email",
-            json={
-                "args": {
-                    "toEmail": "c@d.com",
-                    "subject": "Proposta",
-                    "body": "Ciao,<br>eccola.",
-                    "confirm": True,
-                }
+        # approved=True = conferma umana verificata dal server (P8)
+        data = await crm_agent_service.run_tool(
+            "send_email",
+            {
+                "toEmail": "c@d.com",
+                "subject": "Proposta",
+                "body": "Ciao,<br>eccola.",
             },
+            "agent-user", user_role="admin", approved=True,
         )
 
-    data = resp.json()
     assert data["ok"] is True
     assert data["sent"] is True
     assert data["mock"] is False
@@ -545,7 +544,8 @@ def test_send_email_real_resend_id_logged():
     assert meta["provider"] == "resend"
 
 
-def test_send_email_failure_reports_error():
+@pytest.mark.asyncio
+async def test_send_email_failure_reports_error():
     with (
         patch("app.services.crm_agent_service.db") as mock_db,
         patch("app.services.email_service.send_email_ex") as mock_ex,
@@ -564,12 +564,12 @@ def test_send_email_failure_reports_error():
             "error": "getaddrinfo failed",
             "from": "noreply@test.com",
         }
-        resp = client.post(
-            "/api/v1/agent/tools/send_email",
-            json={"args": {"toEmail": "x@y.com", "subject": "S", "body": "B", "confirm": True}},
+        data = await crm_agent_service.run_tool(
+            "send_email",
+            {"toEmail": "x@y.com", "subject": "S", "body": "B"},
+            "agent-user", user_role="admin", approved=True,
         )
 
-    data = resp.json()
     assert data["ok"] is False
     assert data["sent"] is False
     assert "getaddrinfo" in (data.get("error") or "")

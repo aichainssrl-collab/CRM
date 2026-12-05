@@ -29,10 +29,10 @@ async def test_deal_value_requires_approval():
 
 
 @pytest.mark.asyncio
-async def test_send_email_requires_confirm_without_flag():
-    with patch.object(gov, "check_business_guardrails", new_callable=AsyncMock, return_value=(True, "")):
-        assert gov.requires_approval("send_email", {}, "") is True
-        assert gov.requires_approval("send_email", {"confirm": True}, "") is False
+async def test_send_email_requires_approval_even_with_args_confirm():
+    """P8: confirm negli argomenti non deve saltare l'approvazione."""
+    assert gov.requires_approval("send_email", {}, "") is True
+    assert gov.requires_approval("send_email", {"confirm": True}, "") is True
 
 
 @pytest.mark.asyncio

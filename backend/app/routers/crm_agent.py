@@ -93,13 +93,12 @@ async def decide_approval(
             "message": "Azione respinta",
         }
 
-    # Approvato → esegui il tool con confirm=true
+    # Approvato da un umano: esegui con approved=True (conferma verificata dal server, P8)
     tool = doc.get("tool")
     args = dict(doc.get("args") or {})
-    args["confirm"] = True
     try:
         result = await crm_agent_service.run_tool(
-            tool, args, doc.get("userId") or user.uid, user_role=user.role,
+            tool, args, doc.get("userId") or user.uid, user_role=user.role, approved=True,
         )
         return {
             "ok": bool(result.get("ok")),

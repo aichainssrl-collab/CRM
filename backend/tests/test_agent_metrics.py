@@ -101,6 +101,6 @@ def test_approval_decision_executes_tool():
     data = resp.json()
     assert data["ok"] is True
     assert data["status"] == "approved"
-    # confirm forzato a true
-    assert mock_tool.await_args.args[1]["confirm"] is True
+    # la conferma umana arriva come flag approved verificato dal server (P8)
+    assert mock_tool.await_args.kwargs.get("approved") is True
     assert data["message"] == "Email inviata"

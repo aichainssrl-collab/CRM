@@ -1302,29 +1302,51 @@ TOOL_HANDLERS: dict[str, Callable[[dict, str], Awaitable[dict]]] = {
 }
 
 
-async def run_tool(name: str, args: dict, user_id: str, user_role: str = "sales") -> dict:
+async def run_tool(
+    name: str,
+    args: dict,
+    user_id: str,
+    user_role: str = "sales",
+    *,
+    approved: bool = False,
+) -> dict:
+    """
+    Esegue un tool con guardrail e approvazione HITL.
+
+    P8: il flag `confirm` negli argomenti viene ignorato — può essere impostato
+    dal modello. Solo `approved=True`, passato dal server dopo un'approvazione
+    umana verificata (endpoint /approvals/{id}/decision), permette l'esecuzione
+    dei tool sensibili.
+    """
     handler = TOOL_HANDLERS.get(name)
     if not handler:
         return {"ok": False, "error": f"Tool sconosciuto: {name}"}
-    args = args or {}
+    args = dict(args or {})
+    # Mai fidarsi di confirm fornito dal modello o da un client (P8)
+    args.pop("confirm", None)
+    if approved:
+        args["confirm"] = True
 
     from app.services import agent_governance as gov
 
     # Business guardrails + HITL
     allowed, reason = await gov.check_business_guardrails(name, args, user_id, user_role)
     if not allowed:
-        if gov.requires_approval(name, args, reason):
-            approval = await gov.create_approval(user_id, name, args, reason)
-            return {
-                "ok": False,
-                "approvalRequired": True,
-                "approvalId": approval["id"],
-                "message": f"⚠️ Azione in attesa di approvazione: {reason}",
-                "error": reason,
-            }
-        return {"ok": False, "error": reason}
+        if gov.is_approval_request(reason):
+            if not approved:
+                approval = await gov.create_approval(user_id, name, args, reason)
+                return {
+                    "ok": False,
+                    "approvalRequired": True,
+                    "approvalId": approval["id"],
+                    "message": f"⚠️ Azione in attesa di approvazione: {reason}",
+                    "error": reason,
+                }
+            # Approvazione umana gia acquisita: procedi nonostante la richiesta
+        else:
+            return {"ok": False, "error": reason}
 
-    if gov.requires_approval(name, args, "") and args.get("confirm") is not True:
+    if not approved and gov.requires_approval(name, args, ""):
         approval = await gov.create_approval(
             user_id, name, args,
             f"«{name}» richiede conferma umana (invio esterno o eliminazione)",
@@ -1335,7 +1357,7 @@ async def run_tool(name: str, args: dict, user_id: str, user_role: str = "sales"
             "approvalId": approval["id"],
             "message": (
                 f"⚠️ Azione sensibile «{name}» messa in coda per approvazione "
-                f"(id {approval['id']}). Rispondi con confirm=true per procedere."
+                f"(id {approval['id']}). Conferma dall'area Approvazioni per procedere."
             ),
             "error": "approval_required",
         }

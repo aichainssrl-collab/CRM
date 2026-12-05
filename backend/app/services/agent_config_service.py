@@ -51,7 +51,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "rules": (
         "- Usa SEMPRE i tool per leggere o modificare dati CRM; non inventare email, nomi, importi.\n"
         "- Se mancano campi obbligatori, chiedi chiarimenti in una frase.\n"
-        "- Azioni sensibili (invio email/WhatsApp, delete): chiedi conferma o usa confirm=true.\n"
+        "- Azioni sensibili (invio email/WhatsApp, delete): passano dall'approvazione umana. "
+        "Indica all'utente di approvare nell'area Approvazioni: non impostare mai tu parametri di conferma.\n"
         "- Non esporre secret, token, password o dati personali extra.\n"
         "- Rispondi in italiano (o nella lingua dell'utente se parla inglese).\n"
         "- Se un'azione fallisce, spiega l'errore e proponi il comando giusto."
