@@ -17,6 +17,14 @@ async def submit_playbook(request: Request, data: PlaybookFormData):
     if not data.consent_given:
         raise HTTPException(422, "Consenso GDPR obbligatorio")
 
+    # P10: la finalità registrata è "marketing": il testo salvato — che deve
+    # essere quello mostrato all'utente — deve menzionare il marketing.
+    if "marketing" not in (data.consent_text or "").lower():
+        raise HTTPException(
+            422,
+            "Testo del consenso non coerente con la finalità registrata (marketing)",
+        )
+
     service = LeadService()
     lead = await service.create_or_update_from_form(
         email=data.email,

@@ -39,7 +39,7 @@ async def test_e2e_public_form_to_lead_flow():
                 "companyName": "Tesla",
                 "email": "elon.musk.e2e@tesla.com",
                 "consent_given": True,
-                "consent_text": "Accetto le policy e scarico il playbook",
+                "consent_text": "Acconsento al trattamento dei miei dati personali in accordo con la Privacy Policy per ricevere comunicazioni di marketing e il materiale richiesto.",
             })
             assert response.status_code == 201
             data = response.json()

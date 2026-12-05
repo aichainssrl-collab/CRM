@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso) e P8 (conferma agente verificata dal server) risolti — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server) e P10 (testo consensi coerente) risolti — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -109,6 +109,16 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 |---|---|
 | P8 | Il flag `confirm` negli argomenti del tool-call **non conta più**: viene rimosso all'ingresso di `run_tool`, perché il modello può impostarlo da solo. L'esecuzione dei tool sensibili (`send_email`, `send_whatsapp`, `delete_lead`, `delete_deal`, `mark_invoice`) avviene solo con `approved=True`, flag impostato **dal server** esclusivamente dall'endpoint `/approvals/{id}/decision` dopo che un utente autenticato ha approvato la richiesta pendente. Rimossi `confirm` dagli schema dei tool dati al modello (per `send_whatsapp` era persino obbligatorio) e aggiornati prompt e messaggi: la conferma avviene dall'area Approvazioni. Anche le chiamate dirette a `/api/v1/agent/tools/{name}` generano un'approvazione invece di eseguire. Test in `tests/test_agent_approval_p8.py`. |
 
+### ✅ Risolti: P10 testo del consenso (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P10 | Il testo del consenso salvato era diverso da quello mostrato nella casella di spunta (nel form playbook mostrava "marketing e il materiale richiesto", salvava solo "ricevere il playbook", con finalità registrata `marketing`). Ogni form invia **esattamente il testo mostrato**: le pagine non localizzate usano una sola costante per etichetta e payload, le pagine localizzate inviano la stringa tradotta effettivamente visualizzata. Lato server, `submit_playbook` rifiuta con 422 un consenso il cui testo non menziona il marketing, coerentemente con la finalità registrata. Test: `tests/test_forms_router.py` e `frontend/test/app/forms/forms.test.tsx` (il test verifica che il payload coincida con l'etichetta a schermo). |
+
+**Da sapere su P10:**
+- I consensi **già registrati** con il vecchio testo restano invariati (traccia storica) e non dimostrano un consenso al marketing: non usarli per campagne.
+- Aggiunto `tests/conftest.py`: il rate limiter (5/min sui form) viene azzerato tra i test, che altrimenti si bloccavano a vicenda.
+
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
 - `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
@@ -122,7 +132,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 | ID | Problema | Dove |
 |---|---|---|
-| P10 | **Testo del consenso diverso da quello mostrato.** Nel form playbook l'utente vede un consenso che include il marketing e il materiale richiesto. Il testo salvato parla solo del playbook, ma la finalità registrata è `marketing`. Questi consensi **non vanno usati per il marketing** prima di una verifica legale. | `frontend/app/forms/playbook/page.tsx:27,95`, `routers/forms.py:30` |
+| P18 | **I form booking e assessment postano a endpoint inesistenti.** Le pagine pubbliche inviano a `/api/v1/forms/booking` e `/api/v1/forms/assessment`, ma il backend espone solo `/api/v1/forms/playbook`, `/api/v1/forms/contact` e `/api/v1/bookings` (payload diverso). Gli invii di questi due form rispondono 404. Trovato mentre si correggeva P10. | `frontend/app/forms/booking/page.tsx`, `frontend/app/forms/assessment/page.tsx`, `frontend/app/[locale]/forms/*`, `backend/app/routers/forms.py` |
 | P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
 | P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede; su LinkedIn non viene controllato. | `enrichment_service.py:96,322` |
 | P13 | **Nessuna pianificazione trovata per le sequenze.** L'handler esiste, ma gli script di infrastruttura del repository non creano un job Cloud Scheduler. Senza client Cloud Tasks, `enqueue_task` risponde `True` senza eseguire nulla. | `handlers.py`, `cloud_tasks.py` |
@@ -146,7 +156,7 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5, P6, P7 e P8~~ ✅ fatti. Resta: P10 prima di usare i consensi del playbook.
+3. **Sicurezza e conformità:** ~~P5, P6, P7, P8 e P10~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F2/F4/F14/F15.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
 6. **Prima di qualsiasi campagna consentita:** F2, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).

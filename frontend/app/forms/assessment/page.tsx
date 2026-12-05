@@ -8,6 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ClipboardCheck } from "lucide-react";
 
+// P10: il testo mostrato deve essere identico a quello salvato.
+export const ASSESSMENT_CONSENT_TEXT =
+  "Acconsento al trattamento dei miei dati personali per ricevere il report di valutazione.";
+
 export default function AssessmentForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -28,7 +32,7 @@ export default function AssessmentForm() {
       aiMaturity: formData.get("aiMaturity"),
       painPoints: formData.get("painPoints"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per ricevere i risultati dell'assessment.",
+      consent_text: ASSESSMENT_CONSENT_TEXT,
     };
 
     try {
@@ -131,7 +135,7 @@ export default function AssessmentForm() {
         <div className="flex items-start gap-2 mt-4">
           <Checkbox id="consent_given" name="consent_given" required className="mt-0.5" />
           <Label htmlFor="consent_given" className="text-xs text-muted-foreground font-normal leading-relaxed">
-            Acconsento al trattamento dei miei dati personali per ricevere il report di valutazione.
+            {ASSESSMENT_CONSENT_TEXT}
           </Label>
         </div>
 

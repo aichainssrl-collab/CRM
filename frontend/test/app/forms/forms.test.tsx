@@ -44,6 +44,35 @@ describe('Public Forms', () => {
         })
       );
     });
+
+    it('sends exactly the consent text shown to the user (P10)', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true })
+      } as Response);
+
+      render(<PlaybookForm />);
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Nome' }), { target: { value: 'Mario' } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'Cognome' }), { target: { value: 'Rossi' } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'Email lavorativa' }), { target: { value: 'mario@test.com' } });
+      fireEvent.click(screen.getByRole('checkbox'));
+
+      // P10: il testo mostrato nella casella di consenso
+      const shownLabel = screen.getByText(/comunicazioni di marketing/i);
+      const shownText = shownLabel.textContent || '';
+
+      fireEvent.submit(screen.getByRole('button', { name: /Scarica Playbook/i }));
+
+      await waitFor(() => {
+        expect(fetch).toHaveBeenCalled();
+      });
+
+      const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+      // ... deve essere identico al testo salvato e inviato
+      expect(body.consent_text).toBe(shownText);
+      expect(shownText).toContain('marketing');
+    });
   });
 
   describe('ContactForm', () => {

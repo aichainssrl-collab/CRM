@@ -30,7 +30,8 @@ export default function ContactForm() {
       phone: formData.get("phone"),
       message: formData.get("message"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per essere ricontattato.",
+      // P10: invia esattamente il testo mostrato (tradotto)
+      consent_text: tc("consent"),
     };
 
     try {

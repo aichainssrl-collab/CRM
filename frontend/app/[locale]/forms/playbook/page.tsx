@@ -27,7 +27,8 @@ export default function PlaybookForm() {
       companyName: formData.get("companyName"),
       email: formData.get("email"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per ricevere il playbook.",
+      // P10: invia esattamente il testo mostrato (tradotto)
+      consent_text: tp("consent"),
     };
 
     try {

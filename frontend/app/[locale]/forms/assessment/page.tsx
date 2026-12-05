@@ -31,7 +31,8 @@ export default function AssessmentForm() {
       aiMaturity: formData.get("aiMaturity"),
       painPoints: formData.get("painPoints"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per ricevere i risultati dell'assessment.",
+      // P10: invia esattamente il testo mostrato (tradotto)
+      consent_text: ta("consent"),
     };
 
     try {

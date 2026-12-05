@@ -7,6 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CheckCircle } from "lucide-react";
 
+// P10: il testo mostrato nella casella di consenso DEVE essere identico a
+// quello salvato. Una sola costante per entrambi.
+export const PLAYBOOK_CONSENT_TEXT =
+  "Acconsento al trattamento dei miei dati personali in accordo con la Privacy Policy per ricevere comunicazioni di marketing e il materiale richiesto.";
+
 export default function PlaybookForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -24,7 +29,7 @@ export default function PlaybookForm() {
       companyName: formData.get("companyName"),
       email: formData.get("email"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per ricevere il playbook.",
+      consent_text: PLAYBOOK_CONSENT_TEXT,
     };
 
     try {
@@ -92,7 +97,7 @@ export default function PlaybookForm() {
         <div className="flex items-start gap-2 mt-4">
           <Checkbox id="consent_given" name="consent_given" required className="mt-0.5" />
           <Label htmlFor="consent_given" className="text-xs text-muted-foreground font-normal leading-relaxed">
-            Acconsento al trattamento dei miei dati personali in accordo con la Privacy Policy per ricevere comunicazioni di marketing e il materiale richiesto.
+            {PLAYBOOK_CONSENT_TEXT}
           </Label>
         </div>
 

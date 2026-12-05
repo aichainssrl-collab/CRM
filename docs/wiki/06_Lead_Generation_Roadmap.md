@@ -52,7 +52,7 @@ Ricontrollato sul codice al commit `ef89687` (2026-12-01). "C'è" indica che il 
 | Segmentazione / filtri salvati | ✅ c'è | `segmentation_service.py`, `saved_filter_service.py` |
 | Sequenze email + disiscrizione definitiva per sequenza | ✅ corrette (P1–P4) | `email_sequence_service.py` |
 | Invio email (Resend EU) | ✅ c'è, **solo con opt-in** | `email_service.py` |
-| GDPR: export, cancellazione, consensi append-only | 🟡 P9 risolto, manca P10 | `gdpr_service.py` |
+| GDPR: export, cancellazione, consensi append-only | ✅ P9 e P10 risolti (2026-12-05) | `gdpr_service.py` |
 | Approvazioni umane (HITL) dell'agent | ⚠️ aggirabili (P8), non collegate alle sequenze | `agent_governance.py` |
 | Skill modificabili dell'agent | ✅ c'è | `agent_skills_service.py` |
 | Apollo | ✅ c'è (a pagamento) | `apollo_service.py` |

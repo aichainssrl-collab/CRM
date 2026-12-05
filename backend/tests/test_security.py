@@ -183,7 +183,7 @@ class TestRateLimiting:
             response = client.post("/api/v1/forms/playbook", json={
                 "email": "rl@test.com",
                 "consent_given": True,
-                "consent_text": "ok",
+                "consent_text": "Acconsento al trattamento dei miei dati personali in accordo con la Privacy Policy per ricevere comunicazioni di marketing e il materiale richiesto.",
             })
 
         # slowapi aggiunge X-RateLimit-Limit quando la richiesta è ok

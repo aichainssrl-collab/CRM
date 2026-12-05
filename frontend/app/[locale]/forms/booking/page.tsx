@@ -29,7 +29,8 @@ export default function BookingForm() {
       preferredDate: formData.get("preferredDate"),
       preferredTime: formData.get("preferredTime"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per organizzare la demo.",
+      // P10: invia esattamente il testo mostrato (tradotto)
+      consent_text: tb("consent"),
     };
 
     try {

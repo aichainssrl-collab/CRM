@@ -7,6 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CalendarCheck } from "lucide-react";
 
+// P10: il testo mostrato deve essere identico a quello salvato.
+export const BOOKING_CONSENT_TEXT =
+  "Acconsento al trattamento dei miei dati personali per gestire la prenotazione.";
+
 export default function BookingForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -26,7 +30,7 @@ export default function BookingForm() {
       preferredDate: formData.get("preferredDate"),
       preferredTime: formData.get("preferredTime"),
       consent_given: formData.get("consent_given") === "on",
-      consent_text: "Acconsento al trattamento dei miei dati personali per organizzare la demo.",
+      consent_text: BOOKING_CONSENT_TEXT,
     };
 
     try {
@@ -115,7 +119,7 @@ export default function BookingForm() {
         <div className="flex items-start gap-2 mt-4">
           <Checkbox id="consent_given" name="consent_given" required className="mt-0.5" />
           <Label htmlFor="consent_given" className="text-xs text-muted-foreground font-normal leading-relaxed">
-            Acconsento al trattamento dei miei dati personali per gestire la prenotazione.
+            {BOOKING_CONSENT_TEXT}
           </Label>
         </div>
 
