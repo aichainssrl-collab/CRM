@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami) implementata — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami) e F4 (controllo pre-invio) implementate — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -32,14 +32,14 @@ L'azione `send_email` dei workflow è solo un placeholder: scrive un log e non i
 
 ## 2. Roadmap lead generation (F1–F15)
 
-La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale e F2 è completa; il resto non lo è.
+La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale; F2 e F4 sono complete; il resto non lo è.
 
 | Funzione | Stato | Cosa esiste oggi |
 |---|---|---|
 | F1 Lista "non contattare" | 🟡 | Collezione `suppression_list` (hash dell'email), controllo comune prima di ogni invio marketing (`send_email_ex` distingue `marketing`/`service`), link di disiscrizione nelle email e endpoint pubblico, API CRM di gestione. Mancano: riconoscimento dell'opt-out nelle risposte (F15) e UI di amministrazione. Vedi [[04_ADRs/005_Suppression_List_GDPR_Erasure|ADR-005]] |
 | F2 Rimbalzi e reclami | ✅ | Webhook Resend firmato (Svix, fail closed): rimbalzo permanente → suppression + invii fermati; reclamo → opt-out immediato + notifica; bounce rate > 3% → invii marketing sospesi. `POST /api/v1/webhooks/resend`, stato/sblocco su `/api/v1/bounces`. Serve `RESEND_WEBHOOK_SECRET` |
 | F3 Verifica email | ❌ | Solo controllo del formato |
-| F4 Controllo pre-invio | ❌ | `send_email_ex` invia senza controlli sul destinatario |
+| F4 Controllo pre-invio | ✅ | `pre_send_check.check_email` al choke point marketing: tag di unione, frasi vietate, lunghezza, link, testo nascosto, destinatario non valido, footer legale. Solo `category=marketing`. Adattamenti rispetto a Harvey documentati nella [[06_Lead_Generation_Roadmap]] |
 | F5 Warmup e tetti | ❌ | Solo il limite di 50 email al giorno per utente dell'agente; non vale per sequenze e altri invii |
 | F6 Base giuridica | 🟡 | Consensi dei form e nota `legitimate_interest` negli import Apollo. Mancano i campi sul lead; CSV, Excel e creazione manuale non registrano nulla |
 | F7 Fonte gratuita di aziende | ❌ | — |
@@ -140,6 +140,16 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - Da configurare in produzione: webhook su `https://<backend>/api/v1/webhooks/resend` con gli eventi `email.delivered`, `email.bounced`, `email.complained`, e `RESEND_WEBHOOK_SECRET` dalla dashboard Resend.
 - Resend richiede rimbalzi < 4% e reclami < 0,08%: la soglia del 3% interviene prima del limite contrattuale.
 
+### ✅ Fatto: F4 controllo pre-invio (2026-12-05)
+
+| Funzione | Realizzazione |
+|---|---|
+| F4 | Controllo deterministico (no AI) in `services/pre_send_check.py`, eseguito in `send_email_ex` per i soli invii marketing. Regole: tag di unione non sostituiti (`{{...}}`, `{firstName}`, `%NAME%`), frasi vietate (lista fissa configurabile nel modulo), lunghezza (oggetto > 150 o corpo > 6000 caratteri), più di 3 link distinti (il link di disiscrizione non conta), HTML con testo nascosto (`display:none`, `font-size:0`, commenti), destinatario in suppression list, senza scheda lead, o con email marcata `invalid`/`complained`, footer legale mancante (ragione sociale, sede, P.IVA se configurate, riga di opt-out). `marketing_footer` ora include il blocco legale richiesto. Test in `tests/test_pre_send_check.py` (15 casi, incluso il template welcome reale che deve passare). |
+
+**Da sapere su F4:**
+- Adattamenti rispetto alla checklist Harvey (documentati nella roadmap): "corpo in HTML" → solo contenuto nascosto (le email del prodotto sono HTML); limite link 3 invece di 1; "indirizzo non `verified`" rinviato a F3.
+- Un'email bloccata da F4 fallisce l'invio: nelle sequenze il meccanismo di retry (P4) riprova 3 volte e poi mette in pausa l'iscrizione.
+
 ### 🔴 Da risolvere prima di andare in produzione
 
 *Nessuno al momento.* (P5, P6 e P7 risolti — vedi sezioni precedenti.)
@@ -171,10 +181,10 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10 e F2~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F4/F14/F15.
+3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10, F2 e F4~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F14/F15.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
-6. **Prima di qualsiasi campagna consentita:** ~~F2~~, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
+6. **Prima di qualsiasi campagna consentita:** ~~F2, F4~~, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
 
 ## 6. Documenti da non usare come stato attuale
 

@@ -3,6 +3,7 @@ import logging
 from app.config import settings
 from app.services.suppression_service import is_suppressed, marketing_footer
 from app.services.bounce_service import is_marketing_suspended
+from app.services.pre_send_check import check_email
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,17 @@ async def send_email_ex(
             "error": "Invii marketing sospesi: bounce rate oltre la soglia",
             "from": settings.EMAIL_FROM,
         }
+
+    if category == CATEGORY_MARKETING:
+        # F4: controllo deterministico pre-invio (no AI)
+        violations = await check_email(to, subject, html)
+        if violations:
+            logger.info("[EMAIL] Bloccato invio marketing a %s (F4): %s", to, violations)
+            return {
+                "ok": False, "id": None, "mock": False,
+                "error": "Controllo pre-invio (F4): " + "; ".join(violations),
+                "from": settings.EMAIL_FROM,
+            }
 
     if not settings.RESEND_API_KEY or settings.RESEND_API_KEY.startswith("re_fake"):
         logger.info(f"[EMAIL MOCK] to={to} subject={subject} attachments={len(attachments or [])}")

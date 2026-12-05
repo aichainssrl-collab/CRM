@@ -140,12 +140,24 @@ async def list_suppressions(limit: int = 100, offset: int = 0) -> list[dict]:
 
 
 def marketing_footer(email: str, source: str = "", enrollment_id: str = "") -> str:
-    """Footer HTML con link di disiscrizione da aggiungere alle email marketing."""
+    """
+    Footer HTML per le email marketing: blocco legale + link di disiscrizione.
+
+    Il blocco legale (ragione sociale, sede, P.IVA se configurata) è richiesto
+    dal controllo pre-invio F4 e dalle comunicazioni commerciali.
+    """
     url = build_unsubscribe_url(email, source=source, enrollment_id=enrollment_id)
+    lines = [settings.COMPANY_NAME]
+    if settings.COMPANY_ADDRESS:
+        lines.append(settings.COMPANY_ADDRESS)
+    if settings.COMPANY_VAT_ID:
+        lines.append(f"P.IVA {settings.COMPANY_VAT_ID}")
+    company_block = "<br>".join(lines)
     return (
         '<br><hr style="border:none;border-top:1px solid #ddd;margin:24px 0">'
         '<p style="font-size:12px;color:#666">'
         "Ricevi questa email perché hai chiesto informazioni su AiChain Solutions.<br>"
         f'<a href="{url}" style="color:#666">Non vuoi più ricevere email di questo tipo? Disiscriviti</a>'
         "</p>"
+        f'<p style="font-size:11px;color:#999">{company_block}</p>'
     )

@@ -62,7 +62,7 @@ Ricontrollato sul codice al commit `ef89687` (2026-12-01). "C'è" indica che il 
 | **Lista globale "non contattare"** (opt-out valido su tutte le sequenze) | 🟡 parziale (2026-12-05) | `suppression_list` con controllo comune negli invii marketing; mancano risposta a opt-out testuale e UI |
 | **Gestione rimbalzi + blocco automatico** | ✅ fatto (2026-12-05) | webhook Resend firmato (Svix), suppression su rimbalzo permanente e reclamo, sospensione marketing oltre soglia |
 | **Warmup del dominio e tetto giornaliero** | ❌ manca | — |
-| **Controllo automatico prima dell'invio** | ❌ manca | — |
+| **Controllo automatico prima dell'invio** | ✅ fatto (2026-12-05) | `pre_send_check.py` al choke point marketing; vedi F4 per le regole e gli adattamenti |
 | **Base giuridica registrata per ogni lead** | 🟡 parziale | consensi dei form e nota negli import Apollo; il legittimo interesse non autorizza le email promozionali |
 | **Gestione risposte email** (intento, stop sequenza alla risposta) | ❌ manca | solo i messaggi WhatsApp in arrivo |
 
@@ -95,6 +95,7 @@ Ordinate per priorità. **La Fase 1 è necessaria, ma non sblocca gli invii a fr
 - ⚠️ Reacher ha bisogno della **porta 25 in uscita**, che Cloud Run e GCP bloccano. Serve una piccola VM dedicata con porta 25 aperta, oppure un proxy SOCKS. È un servizio separato chiamato via HTTP e non modificato: licenza AGPL da far verificare all'ufficio legale.
 
 **F4. Controllo prima dell'invio** *(da Harvey, senza AI, deterministico)*
+> **Stato 2026-12-05: fatto.** `POST`/invio marketing passa da `pre_send_check.check_email` nel choke point `send_email_ex` (solo `category=marketing`; le email di servizio non vengono toccate). Regole implementate: tag di unione non sostituiti (`{{...}}`, `{...}`, `%...%`), frasi vietate (lista fissa), lunghezza (oggetto 150 / corpo 6000), troppi link (3, escluso il footer), HTML con testo nascosto, destinatario in suppression list o senza scheda lead o con email `invalid`/`complained`, footer legale mancante (ragione sociale, sede, P.IVA se configurata, riga di opt-out). **Adattamenti rispetto a Harvey:** "corpo in HTML" diventa "HTML con contenuto nascosto" (qui le email sono HTML per design); il limite di link è 3 invece di 1 (le email di prodotto hanno più CTA); "indirizzo non `verified`" è rinviato a F3. Il footer marketing (`marketing_footer`) ora include il blocco legale. Test in `tests/test_pre_send_check.py`.
 
 Blocca l'email se trova uno di questi casi:
 - tag di unione non sostituiti (`{{nome}}`);
