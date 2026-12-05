@@ -1,7 +1,36 @@
 from typing import Optional
+from datetime import date as date_type, datetime, time as time_type
 from app.schemas.booking import BookingCreate
 from app.services.db_service import db, get_document, utcnow, new_id
 from pymongo import ASCENDING
+
+# Fasce orarie del form di prenotazione (ore sul tempo memorizzato nello slot)
+TIME_BANDS = {
+    "morning": (time_type(9, 0), time_type(12, 0)),
+    "afternoon": (time_type(14, 0), time_type(18, 0)),
+}
+
+
+async def find_available_slot(preferred_date: date_type, preferred_time: str) -> Optional[dict]:
+    """
+    Primo slot libero nella data e fascia richiesta dal form pubblico (P18).
+
+    preferred_date: data del calendario; preferred_time: "morning" | "afternoon".
+    """
+    band = TIME_BANDS.get(preferred_time)
+    if not band:
+        return None
+    start = datetime.combine(preferred_date, band[0])
+    end = datetime.combine(preferred_date, band[1])
+    doc = await db["booking_slots"].find_one(
+        {"isAvailable": True, "startTime": {"$gte": start, "$lt": end}},
+        sort=[("startTime", ASCENDING)],
+    )
+    if not doc:
+        return None
+    doc = dict(doc)
+    doc["id"] = doc.pop("_id")
+    return doc
 
 
 async def list_available_slots() -> list[dict]:

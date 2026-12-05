@@ -36,7 +36,6 @@ export default function AssessmentForm() {
     };
 
     try {
-      // Endpoint to be created in backend
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/v1/forms/assessment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -44,9 +43,8 @@ export default function AssessmentForm() {
       });
 
       if (!response.ok) {
-        // Fallback or error handling
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Errore durante l'invio del form. Potrebbe non essere ancora implementato sul server.");
+        throw new Error(errorData.detail || "Errore durante l'invio del form. Riprova più tardi.");
       }
 
       setSuccess(true);

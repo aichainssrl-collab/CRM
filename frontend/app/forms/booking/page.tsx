@@ -34,7 +34,6 @@ export default function BookingForm() {
     };
 
     try {
-      // Endpoint to be created in backend
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/v1/forms/booking`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -43,7 +42,7 @@ export default function BookingForm() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Errore durante la prenotazione. Potrebbe non essere ancora implementato sul server.");
+        throw new Error(errorData.detail || "Errore durante la prenotazione. Riprova più tardi.");
       }
 
       setSuccess(true);

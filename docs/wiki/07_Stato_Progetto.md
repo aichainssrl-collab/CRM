@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server) e P10 (testo consensi coerente) risolti — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente) e P18 (form booking/assessment) risolti — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -119,6 +119,12 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - I consensi **già registrati** con il vecchio testo restano invariati (traccia storica) e non dimostrano un consenso al marketing: non usarli per campagne.
 - Aggiunto `tests/conftest.py`: il rate limiter (5/min sui form) viene azzerato tra i test, che altrimenti si bloccavano a vicenda.
 
+### ✅ Risolti: P18 form booking e assessment (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P18 | Aggiunti gli endpoint pubblici mancanti: `POST /api/v1/forms/assessment` (crea il lead, registra il consenso con finalità `service_communication`, notifica il team) e `POST /api/v1/forms/booking` (cerca lo slot libero nella data e fascia richiesta — mattina 09-12, pomeriggio 14-18 — e prenota via `create_booking` con claim atomico; se non c'è nessuno slot risponde 409). Le pagine dei form funzionano senza modifiche al payload. Test in `tests/test_forms_router.py` e `tests/test_booking_service.py`. |
+
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
 - `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
@@ -130,9 +136,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 ### 🟡 Importanti
 
-| ID | Problema | Dove |
-|---|---|---|
-| P18 | **I form booking e assessment postano a endpoint inesistenti.** Le pagine pubbliche inviano a `/api/v1/forms/booking` e `/api/v1/forms/assessment`, ma il backend espone solo `/api/v1/forms/playbook`, `/api/v1/forms/contact` e `/api/v1/bookings` (payload diverso). Gli invii di questi due form rispondono 404. Trovato mentre si correggeva P10. | `frontend/app/forms/booking/page.tsx`, `frontend/app/forms/assessment/page.tsx`, `frontend/app/[locale]/forms/*`, `backend/app/routers/forms.py` |
+*Nessuno al momento.* (P8, P10 e P18 risolti; i problemi noti sono chiusi.)
 | P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
 | P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede; su LinkedIn non viene controllato. | `enrichment_service.py:96,322` |
 | P13 | **Nessuna pianificazione trovata per le sequenze.** L'handler esiste, ma gli script di infrastruttura del repository non creano un job Cloud Scheduler. Senza client Cloud Tasks, `enqueue_task` risponde `True` senza eseguire nulla. | `handlers.py`, `cloud_tasks.py` |
