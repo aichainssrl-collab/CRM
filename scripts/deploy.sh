@@ -182,13 +182,13 @@ deploy_backend() {
         --max-instances=10 \
         --concurrency=80 \
         --timeout=30 \
-        --set-env-vars=\"FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}\" \
-        --set-env-vars=\"FIREBASE_STORAGE_BUCKET=${FIREBASE_STORAGE_BUCKET}\" \
-        --set-env-vars=\"GCP_LOCATION=${REGION}\" \
-        --set-env-vars=\"CLOUD_TASKS_QUEUE=crm-tasks\" \
-        --set-env-vars=\"EMAIL_FROM=noreply@aichainsolutions.net\" \
-        --set-env-vars=\"DEBUG=false\" \
-        --set-env-vars=\"RATE_LIMIT_PER_MINUTE=60\" \
+        --update-env-vars=\"FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}\" \
+        --update-env-vars=\"FIREBASE_STORAGE_BUCKET=${FIREBASE_STORAGE_BUCKET}\" \
+        --update-env-vars=\"GCP_LOCATION=${REGION}\" \
+        --update-env-vars=\"CLOUD_TASKS_QUEUE=crm-tasks\" \
+        --update-env-vars=\"EMAIL_FROM=noreply@aichainsolutions.net\" \
+        --update-env-vars=\"DEBUG=false\" \
+        --update-env-vars=\"RATE_LIMIT_PER_MINUTE=60\" \
         --set-secrets=\"GOOGLE_APPLICATION_CREDENTIALS_JSON=firebase-credentials:latest\" \
         --set-secrets=\"RESEND_API_KEY=resend-api-key:latest\" \
         --set-secrets=\"MONGODB_URI=mongodb-uri:latest\" \
@@ -210,7 +210,7 @@ deploy_backend() {
         gcloud run services update "$BACKEND_SERVICE" \
             --region="$REGION" \
             --project="$PROJECT_ID" \
-            --set-env-vars="BACKEND_INTERNAL_URL=${BACKEND_URL}" \
+            --update-env-vars="BACKEND_INTERNAL_URL=${BACKEND_URL}" \
             --quiet
 
         # Aggiorna ALLOWED_ORIGINS includendo l'URL del frontend (se già deployato)
@@ -222,9 +222,20 @@ deploy_backend() {
             gcloud run services update "$BACKEND_SERVICE" \
                 --region="$REGION" \
                 --project="$PROJECT_ID" \
-                --set-env-vars="ALLOWED_ORIGINS=[\"${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
+                --update-env-vars="ALLOWED_ORIGINS=[\"${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
                 --quiet
         fi
+
+        # Verifica post-deploy: DEBUG non deve essere riattivato (P5)
+        ENVS=$(gcloud run services describe "$BACKEND_SERVICE" \
+            --region="$REGION" \
+            --project="$PROJECT_ID" \
+            --format="value(spec.template.spec.containers[0].env)")
+        if echo "$ENVS" | grep -qE "(^|[^A-Za-z0-9_])DEBUG=true"; then
+            error "DEBUG=true sul backend dopo il deploy: correggere le variabili d'ambiente."
+            exit 1
+        fi
+        success "Configurazione verificata: DEBUG non attivo"
     else
         BACKEND_URL="https://crm-backend-xxxx-ew.a.run.app"
         export BACKEND_URL
@@ -287,8 +298,8 @@ deploy_frontend() {
         --max-instances=5 \
         --concurrency=80 \
         --timeout=30 \
-        --set-env-vars=\"BACKEND_URL=${BACKEND_URL}\" \
-        --set-env-vars=\"NODE_ENV=production\" \
+        --update-env-vars=\"BACKEND_URL=${BACKEND_URL}\" \
+        --update-env-vars=\"NODE_ENV=production\" \
         --project=\"${PROJECT_ID}\""
 
     if [[ "$DRY_RUN" == "false" ]]; then
@@ -303,7 +314,7 @@ deploy_frontend() {
         gcloud run services update "$BACKEND_SERVICE" \
             --region="$REGION" \
             --project="$PROJECT_ID" \
-            --set-env-vars="ALLOWED_ORIGINS=[\"${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
+            --update-env-vars="ALLOWED_ORIGINS=[\"${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
             --quiet
         success "Backend ALLOWED_ORIGINS aggiornato"
     fi

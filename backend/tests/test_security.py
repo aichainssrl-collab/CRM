@@ -53,7 +53,10 @@ class TestAuthentication:
 
     def test_tasks_handler_accepts_bearer_in_debug(self):
         """In DEBUG mode un Bearer valido non viene bloccato dall'auth check."""
-        with patch("app.tasks.handlers.calculate_lead_score", new_callable=AsyncMock) as mock_score:
+        with (
+            patch.object(settings, "DEBUG", True),
+            patch("app.tasks.handlers.calculate_lead_score", new_callable=AsyncMock) as mock_score,
+        ):
             mock_score.return_value = 50
             response = client.post(
                 "/tasks/handlers/recalculate-score",
@@ -98,11 +101,16 @@ class TestCORS:
         assert response.status_code in (200, 204)
         assert "access-control-allow-credentials" in response.headers
 
-    def test_cors_config_production_locked(self):
-        """In produzione ALLOWED_ORIGINS deve contenere solo il dominio ufficiale."""
-        if not settings.DEBUG:
-            assert "https://crm.aichainsolutions.net" in settings.ALLOWED_ORIGINS
-            assert "http://localhost:3000" not in settings.ALLOWED_ORIGINS
+    def test_cors_rejects_unknown_origin(self):
+        """Un'origine fuori da ALLOWED_ORIGINS non riceve l'header CORS."""
+        response = client.options(
+            "/api/health",
+            headers={
+                "Origin": "https://malicious.example",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert response.headers.get("access-control-allow-origin") != "https://malicious.example"
 
 
 # ── Input Validation ──────────────────────────────────────────

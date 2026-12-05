@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG) e P6 (firma webhook WhatsApp) risolti — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -84,6 +84,17 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - La rimozione dalla lista è possibile via API admin, ma **non genera ancora un log di audit** (previsto da F1).
 - `UNSUBSCRIBE_SECRET` va impostata in produzione (default solo per sviluppo) e `PUBLIC_BASE_URL` deve puntare al dominio pubblico.
 
+### ✅ Risolti: P5 deploy/DEBUG e P6 webhook WhatsApp (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P5 | Tutti gli script di deploy (`cloudbuild.yaml`, `cloudbuild-frontend.yaml`, `scripts/deploy.sh`) usano `--update-env-vars` invece di `--set-env-vars`: gli aggiornamenti successivi non eliminano più `DEBUG=false` né le altre variabili. Il default di `DEBUG` in `config.py` è ora **`False`** (senza configurazione esplicita gli handler interni non accettano token Bearer qualunque). Dopo ogni deploy un controllo legge le variabili del servizio e **fa fallire la pipeline se `DEBUG=true`**. Test di regressione in `tests/test_deploy_safety.py`. |
+| P6 | Il webhook WhatsApp pubblico verifica `X-Hub-Signature-256` (HMAC-SHA256 dell'App Secret Meta sul corpo esatto della richiesta, confronto timing-safe). **Fail closed:** senza `WHATSAPP_APP_SECRET` configurata o senza firma valida la richiesta è rifiutata con 403. Test in `tests/test_webhook_signature.py`. |
+
+**Da sapere su P5/P6:**
+- In locale, per testare gli handler interni senza OIDC, impostare `DEBUG=true` esplicitamente nel proprio `.env`.
+- Per ricevere messaggi WhatsApp in arrivo va impostata `WHATSAPP_APP_SECRET` (App Secret della app Meta); con la variabile vuota il webhook resta chiuso.
+
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
 - `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
@@ -93,8 +104,6 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 | ID | Problema | Dove |
 |---|---|---|
-| P5 | **Il deploy può riattivare `DEBUG`.** `gcloud run services update --set-env-vars` elimina le variabili non incluse nel comando ([documentazione Google](https://cloud.google.com/run/docs/configuring/services/environment-variables)). I passaggi successivi al deploy possono quindi eliminare `DEBUG=false`; il default è `True` e, in quel caso, gli handler interni accettano qualunque token Bearer. Anche altre variabili possono perdersi. Valutare `--update-env-vars`, un default sicuro e un controllo della configurazione dopo il deploy. | `cloudbuild.yaml:124,196`, `cloudbuild-frontend.yaml:102`, `scripts/deploy.sh:213,225,306`, `config.py`, `handlers.py:20` |
-| P6 | **Webhook WhatsApp senza firma.** Il POST pubblico non verifica `X-Hub-Signature-256`: chiunque può inserire messaggi falsi. | `routers/whatsapp.py` |
 | P7 | **Scraping di LinkedIn.** L'arricchimento usa `StealthyFetcher` sui profili e sulle pagine aziendali, in contrasto con la decisione "nessuna automazione". Può partire in automatico alla creazione di un lead tramite API. | `enrichment_service.py:225,241,355,401`, `routers/leads.py` |
 
 ### 🟡 Importanti
@@ -126,7 +135,7 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** P5 e P6 prima del deploy; P7 prima di usare l'arricchimento; P8 prima di affidare invii all'agente; P10 prima di usare i consensi del playbook.
+3. **Sicurezza e conformità:** ~~P5 e P6~~ ✅ fatti. Restano: P7 prima di usare l'arricchimento; P8 prima di affidare invii all'agente; P10 prima di usare i consensi del playbook.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
 6. **Prima di qualsiasi campagna consentita:** F2, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).

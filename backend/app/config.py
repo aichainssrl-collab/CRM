@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     WHATSAPP_PHONE_NUMBER_ID: str = ""
     WHATSAPP_VERIFY_TOKEN: str = "aichain-wa-verify"
     WHATSAPP_API_VERSION: str = "v20.0"
+    # App Secret Meta: firma X-Hub-Signature-256 dei webhook (P6). Vuoto = webhook chiuso.
+    WHATSAPP_APP_SECRET: str = ""
 
     # Security
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:3001"]
@@ -68,7 +70,9 @@ class Settings(BaseSettings):
     MARKETING_SKILLS_DIR: str = "/Users/fred/.claude/plugins/marketplaces/marketingskills/skills"
 
     # Feature
-    DEBUG: bool = True
+    # Default sicuro (P5): senza configurazione esplicita DEBUG resta disattivo,
+    # così gli handler interni non accettano token Bearer qualunque.
+    DEBUG: bool = False
 
     class Config:
         env_file = ".env"

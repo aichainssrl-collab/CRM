@@ -1,15 +1,36 @@
 """
 Test WhatsApp / Inbox router + service.
 """
+import hashlib
+import hmac
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, patch, MagicMock
 
+from app.config import settings
 from app.main import app
 from app.deps import require_sales, UserRecord
 
 client = TestClient(app)
 _SALES_USER = UserRecord(uid="user_sales", role="sales", email="sales@test.com")
+
+_WA_SECRET = "test-app-secret"
+
+
+def _signed_post(payload: dict):
+    """POST al webhook con firma X-Hub-Signature-256 valida (P6)."""
+    body = json.dumps(payload).encode("utf-8")
+    sig = hmac.new(_WA_SECRET.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    return client.post(
+        "/api/v1/whatsapp/webhook",
+        content=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-Hub-Signature-256": f"sha256={sig}",
+        },
+    )
 
 _CONV = {
     "id": "conv-1",
@@ -151,15 +172,15 @@ def test_inbox_stats():
 
 
 def test_webhook_inbound_simple():
-    with patch(
-        "app.routers.whatsapp.whatsapp_service.receive_inbound",
-        new_callable=AsyncMock,
-        return_value={"conversation": _CONV, "message": _MSG_IN},
+    with (
+        patch.object(settings, "WHATSAPP_APP_SECRET", _WA_SECRET),
+        patch(
+            "app.routers.whatsapp.whatsapp_service.receive_inbound",
+            new_callable=AsyncMock,
+            return_value={"conversation": _CONV, "message": _MSG_IN},
+        ),
     ):
-        resp = client.post(
-            "/api/v1/whatsapp/webhook",
-            json={"phone": "+393331234567", "body": "Salve"},
-        )
+        resp = _signed_post({"phone": "+393331234567", "body": "Salve"})
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
 
@@ -184,12 +205,15 @@ def test_webhook_inbound_meta_envelope():
             }
         ]
     }
-    with patch(
-        "app.routers.whatsapp.whatsapp_service.receive_inbound",
-        new_callable=AsyncMock,
-        return_value={"conversation": _CONV, "message": _MSG_IN},
-    ) as recv:
-        resp = client.post("/api/v1/whatsapp/webhook", json=payload)
+    with (
+        patch.object(settings, "WHATSAPP_APP_SECRET", _WA_SECRET),
+        patch(
+            "app.routers.whatsapp.whatsapp_service.receive_inbound",
+            new_callable=AsyncMock,
+            return_value={"conversation": _CONV, "message": _MSG_IN},
+        ) as recv,
+    ):
+        resp = _signed_post(payload)
     assert resp.status_code == 200
     recv.assert_awaited_once()
     assert recv.call_args.args[0] == "393331234567"

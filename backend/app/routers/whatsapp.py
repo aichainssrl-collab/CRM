@@ -1,6 +1,9 @@
 """
 WhatsApp / Inbox API — /api/v1/whatsapp/
 """
+import hashlib
+import hmac
+import json
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -118,6 +121,20 @@ async def inbox_stats(user: UserRecord = Depends(require_sales)):
 
 
 # ── Public webhook (Meta Cloud API style) ───────────────────────
+def _verify_webhook_signature(raw_body: bytes, signature_header: str) -> bool:
+    """True se X-Hub-Signature-256 è la firma HMAC-SHA256 valida del corpo (P6)."""
+    from app.config import settings
+
+    secret = settings.WHATSAPP_APP_SECRET
+    if not secret:
+        # Fail closed: senza App Secret non si può verificare, niente passa.
+        return False
+    if not signature_header.startswith("sha256="):
+        return False
+    expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature_header[len("sha256="):], expected)
+
+
 @public_router.get("/webhook")
 async def webhook_verify(
     hub_mode: Optional[str] = Query(None, alias="hub.mode"),
@@ -134,9 +151,18 @@ async def webhook_verify(
 
 @public_router.post("/webhook")
 async def webhook_inbound(request: Request):
-    """Inbound WhatsApp messages from Meta (or manual injection in tests)."""
+    """Inbound WhatsApp messages from Meta (o iniezione manuale solo in locale).
+
+    P6: verifica obbligatoria di X-Hub-Signature-256 (HMAC-SHA256 dell'App Secret
+    Meta sul corpo della richiesta). Senza App Secret configurata o senza firma
+    valida la richiesta viene rifiutata.
+    """
+    raw = await request.body()
+    if not _verify_webhook_signature(raw, request.headers.get("X-Hub-Signature-256", "")):
+        raise HTTPException(status_code=403, detail="Firma webhook non valida")
+
     try:
-        payload = await request.json()
+        payload = json.loads(raw)
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON")
 

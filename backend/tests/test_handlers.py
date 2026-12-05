@@ -1,5 +1,7 @@
 import pytest
+from unittest.mock import patch
 from fastapi.testclient import TestClient
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
@@ -15,11 +17,12 @@ def test_cloud_tasks_auth_success():
             return 80
         import app.tasks.handlers as handlers
         m.setattr(handlers, "calculate_lead_score", mock_calc)
-        
-        response = client.post(
-            "/tasks/handlers/recalculate-score", 
-            json={"lead_id": "123"},
-            headers={"Authorization": "Bearer fake_token"}
-        )
+
+        with patch.object(settings, "DEBUG", True):
+            response = client.post(
+                "/tasks/handlers/recalculate-score",
+                json={"lead_id": "123"},
+                headers={"Authorization": "Bearer fake_token"}
+            )
         assert response.status_code == 200
         assert response.json()["score"] == 80

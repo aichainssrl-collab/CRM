@@ -83,8 +83,8 @@ steps:
           --max-instances=5 \
           --concurrency=80 \
           --timeout=30 \
-          --set-env-vars="BACKEND_URL=$${BACKEND_URL}" \
-          --set-env-vars="NODE_ENV=production"
+          --update-env-vars="BACKEND_URL=$${BACKEND_URL}" \
+          --update-env-vars="NODE_ENV=production"
     waitFor: [frontend-push]
 
   # ── 5. AGGIORNA CORS NEL BACKEND ──────────────────────────────────────────
@@ -99,7 +99,7 @@ steps:
           --format="value(status.url)")
         gcloud run services update ${_BACKEND_SERVICE} \
           --region=${_REGION} --project=$PROJECT_ID \
-          --set-env-vars="ALLOWED_ORIGINS=[\"$${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
+          --update-env-vars="ALLOWED_ORIGINS=[\"$${FRONTEND_URL}\",\"https://crm.aichainsolutions.net\"]" \
           --quiet
         echo "✓ CORS aggiornato con $${FRONTEND_URL}"
     waitFor: [frontend-deploy]

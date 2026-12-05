@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, patch, MagicMock
 
+from app.config import settings
 from app.main import app
 from app.deps import require_sales, UserRecord
 
@@ -200,7 +201,7 @@ def test_monitor_competitors_handler():
             {"competitorId": "c1", "ok": True, "changes": 2},
             {"competitorId": "c2", "ok": True, "changes": 0},
         ],
-    ):
+    ), patch.object(settings, "DEBUG", True):
         resp = client.post(
             "/tasks/handlers/monitor-competitors",
             json={},
