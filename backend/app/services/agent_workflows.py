@@ -88,17 +88,20 @@ async def run_inbound_lead_workflow(
     # 4) Welcome email (opzionale, best-effort)
     if send_welcome:
         try:
-            from app.services.email_service import send_email_ex
+            from app.services.email_service import send_email_ex, CATEGORY_MARKETING
+            from app.services.suppression_service import marketing_footer
 
+            html = (
+                f"<p>Ciao {name or ''},</p>"
+                "<p>grazie per l'interesse verso AiChain Solutions. "
+                "Un nostro consulente ti contatterà a breve.</p>"
+                "<p>— Team AiChain</p>"
+            ) + marketing_footer(email, source="welcome")
             sent = await send_email_ex(
                 to=email,
                 subject="Grazie per averci contattato — AiChain Solutions",
-                html=(
-                    f"<p>Ciao {name or ''},</p>"
-                    "<p>grazie per l'interesse verso AiChain Solutions. "
-                    "Un nostro consulente ti contatterà a breve.</p>"
-                    "<p>— Team AiChain</p>"
-                ),
+                html=html,
+                category=CATEGORY_MARKETING,
             )
             steps.append({"tool": "send_welcome_email", "ok": bool(sent.get("ok")), "mock": sent.get("mock")})
         except Exception as exc:

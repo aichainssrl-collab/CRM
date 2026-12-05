@@ -70,7 +70,10 @@ async def send_message(
     body: MessageSend,
     user: UserRecord = Depends(require_sales),
 ):
-    msg = await whatsapp_service.send_message(conversation_id, body.body, user.uid)
+    try:
+        msg = await whatsapp_service.send_message(conversation_id, body.body, user.uid)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if not msg:
         raise HTTPException(status_code=404, detail="Conversazione non trovata")
     return msg

@@ -189,6 +189,7 @@ async def send_proposal(
                     "content": base64.b64encode(pdf_bytes).decode("ascii"),
                 }
             ],
+            category="service",
         )
     return doc
 

@@ -228,6 +228,7 @@ async def send_report_email(
         to=body.to,
         subject=f"[AiChain CRM] {doc.get('title', 'Report')}",
         html=html,
+        category="service",
     )
 
     if not email_id:

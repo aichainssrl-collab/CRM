@@ -66,6 +66,11 @@ INDEXES = {
         [("leadId", 1)],
         [("sentAt", -1)],
     ],
+    "suppression_list": [
+        [("emailHash", 1)],
+        [("leadId", 1)],
+        [("createdAt", -1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],
@@ -96,6 +101,12 @@ async def create_indexes():
         logger.info("Created unique index on users.email")
     except Exception as e:
         logger.warning(f"users.email unique index: {e}")
+
+    try:
+        await db["suppression_list"].create_index([("emailHash", 1)], unique=True)
+        logger.info("Created unique index on suppression_list.emailHash")
+    except Exception as e:
+        logger.warning(f"suppression_list.emailHash unique index: {e}")
 
     logger.info("Index creation complete.")
     client.close()

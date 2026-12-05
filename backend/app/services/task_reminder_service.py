@@ -158,6 +158,7 @@ async def send_due_task_reminders(
                 to=to,
                 subject=subject,
                 html=_reminder_html(task.get("title") or "Task", due, bucket, task.get("priority") or "normal"),
+                category="service",
             )
             if result.get("ok"):
                 sent += 1

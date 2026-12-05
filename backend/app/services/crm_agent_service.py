@@ -824,10 +824,11 @@ async def _send_email(args: dict, user_id: str) -> dict:
         return {"ok": False, "error": "toEmail, subject e body obbligatori"}
     html = body if "<" in body else f"<p>{body.replace(chr(10), '<br>')}</p>"
 
-    from app.services.email_service import send_email_ex
+    from app.services.email_service import send_email_ex, CATEGORY_MARKETING
 
     try:
-        sent = await send_email_ex(to=to, subject=subject, html=html)
+        # Invio dell'agente = marketing: passa dal controllo "non contattare".
+        sent = await send_email_ex(to=to, subject=subject, html=html, category=CATEGORY_MARKETING)
     except Exception as exc:
         logger.warning("Resend send_email_ex failed: %s", exc)
         sent = {"ok": False, "id": None, "mock": False, "error": str(exc)}

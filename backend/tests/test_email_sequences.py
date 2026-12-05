@@ -191,7 +191,11 @@ async def test_send_email_passes_idempotency_key():
     http.__aexit__ = AsyncMock(return_value=False)
     http.post = AsyncMock(return_value=response)
 
-    with patch.object(email_service.settings, "RESEND_API_KEY", "test-key"),          patch("app.services.email_service.httpx.AsyncClient", return_value=http):
+    with (
+        patch.object(email_service.settings, "RESEND_API_KEY", "test-key"),
+        patch("app.services.email_service.httpx.AsyncClient", return_value=http),
+        patch("app.services.email_service.is_suppressed", new_callable=AsyncMock, return_value=False),
+    ):
         await email_service.send_email("a@example.com", "Oggetto", "<p>x</p>", idempotency_key="k1")
         await email_service.send_email("a@example.com", "Oggetto", "<p>x</p>")
 

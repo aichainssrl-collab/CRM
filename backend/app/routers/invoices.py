@@ -200,6 +200,7 @@ async def send_invoice(
                     "content": base64.b64encode(pdf_bytes).decode("ascii"),
                 }
             ],
+            category="service",
         )
     return doc
 

@@ -52,14 +52,14 @@ Ricontrollato sul codice al commit `ef89687` (2026-12-01). "C'è" indica che il 
 | Segmentazione / filtri salvati | ✅ c'è | `segmentation_service.py`, `saved_filter_service.py` |
 | Sequenze email + disiscrizione definitiva per sequenza | ✅ corrette (P1–P4) | `email_sequence_service.py` |
 | Invio email (Resend EU) | ✅ c'è, **solo con opt-in** | `email_service.py` |
-| GDPR: export, cancellazione, consensi append-only | ⚠️ incompleto (P9, P10) | `gdpr_service.py` |
+| GDPR: export, cancellazione, consensi append-only | 🟡 P9 risolto, manca P10 | `gdpr_service.py` |
 | Approvazioni umane (HITL) dell'agent | ⚠️ aggirabili (P8), non collegate alle sequenze | `agent_governance.py` |
 | Skill modificabili dell'agent | ✅ c'è | `agent_skills_service.py` |
 | Apollo | ✅ c'è (a pagamento) | `apollo_service.py` |
 | **Fonte gratuita per trovare aziende** | ❌ manca | — |
 | **Catalogo segnali con prove e affidabilità** | ❌ manca | — |
 | **Verifica email** | ❌ manca | — |
-| **Lista globale "non contattare"** (opt-out valido su tutte le sequenze) | ❌ manca | oggi solo per singola sequenza |
+| **Lista globale "non contattare"** (opt-out valido su tutte le sequenze) | 🟡 parziale (2026-12-05) | `suppression_list` con controllo comune negli invii marketing; mancano risposta a opt-out testuale e UI |
 | **Gestione rimbalzi + blocco automatico** | ❌ manca | — |
 | **Warmup del dominio e tetto giornaliero** | ❌ manca | — |
 | **Controllo automatico prima dell'invio** | ❌ manca | — |
@@ -75,6 +75,8 @@ Ordinate per priorità. **La Fase 1 è necessaria, ma non sblocca gli invii a fr
 ### Fase 1 — Sicurezza di invio e compliance (prima di tutto)
 
 **F1. Lista globale "non contattare"** *(da Harvey)*
+> **Stato 2026-12-05: parziale.** Fatto: collezione `suppression_list` (hash dell'email, motivo, fonte), controllo comune prima di ogni invio marketing, link di disiscrizione firmato e pagina pubblica, API CRM di gestione. Mancano: riconoscimento dell'opt-out nelle risposte testuali, audit della rimozione, UI di amministrazione.
+
 - Nuova collezione `suppressions`: email o dominio, motivo, fonte, data. Solo aggiunte, mai modifiche silenziose.
 - Un opt-out vale **per sempre e per tutte le sequenze**. Una risposta successiva della stessa persona si legge ma non riceve risposta automatica.
 - Riconoscere l'opt-out nelle risposte: "STOP", "no grazie", "cancellami", "non mi interessa", "rimuovimi", unsubscribe.

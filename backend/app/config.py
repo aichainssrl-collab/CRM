@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # Security
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:3001"]
     RATE_LIMIT_PER_MINUTE: int = 60
+    # Firma dei link di disiscrizione (F1). In produzione impostare un valore casuale.
+    UNSUBSCRIBE_SECRET: str = "dev-only-unsubscribe-secret"
+    # Base URL pubblica usata nei link (email, disiscrizione)
+    PUBLIC_BASE_URL: str = "http://localhost:3000"
 
     # Meta Ads
     META_ACCESS_TOKEN: Optional[str] = None

@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive, non ancora nel commit indicato:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -37,7 +37,7 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. Nessuna funzione 
 
 | Funzione | Stato | Cosa esiste oggi |
 |---|---|---|
-| F1 Lista "non contattare" | ❌ | Opt-out definitivo solo nella singola sequenza e impostato dagli utenti CRM. Nessun link di disiscrizione per il destinatario |
+| F1 Lista "non contattare" | 🟡 | Collezione `suppression_list` (hash dell'email), controllo comune prima di ogni invio marketing (`send_email_ex` distingue `marketing`/`service`), link di disiscrizione nelle email e endpoint pubblico, API CRM di gestione. Mancano: riconoscimento dell'opt-out nelle risposte (F15) e UI di amministrazione. Vedi [[04_ADRs/005_Suppression_List_GDPR_Erasure|ADR-005]] |
 | F2 Rimbalzi e reclami | ❌ | Nessun webhook Resend |
 | F3 Verifica email | ❌ | Solo controllo del formato |
 | F4 Controllo pre-invio | ❌ | `send_email_ex` invia senza controlli sul destinatario |
@@ -72,6 +72,18 @@ Rilevati leggendo il codice. Prima di ogni correzione, scrivere un test che ripr
 
 Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocco di tutta l'elaborazione per un singolo errore e la pausa non salvata quando il lead non esiste più.
 
+### ✅ Risolti: F1 lista "non contattare" e P9 cancellazione GDPR (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| F1 | Collezione `suppression_list` con hash dell'indirizzo. `send_email_ex` blocca gli invii **marketing** ai contatti in lista; le comunicazioni di servizio (fatture, proposte, report) passano. Link di disiscrizione firmato nel footer delle email marketing + pagina pubblica `/api/v1/public/unsubscribe`. La disiscrizione da una sequenza è un opt-out globale. API CRM su `/api/v1/suppression` (lista, check, inserimento, rimozione). Anche l'invio WhatsApp a un contatto in lista viene bloccato. Decisioni in [[04_ADRs/005_Suppression_List_GDPR_Erasure|ADR-005]] |
+| P9 | `gdpr_erase` anonimizza anche iscrizioni (l'email in chiaro viene rimossa e l'iscrizione va in `unsubscribed`), `email_sends`, attività, task, note dei deal, form, prenotazioni, slot, conversazioni e messaggi WhatsApp, notifiche, feed, audit log e tracce dell'agente (sessioni, run, memoria, approvazioni, export CSV). L'export Art. 20 copre le stesse collezioni. Dopo la cancellazione resta **solo l'hash dell'email** in `suppression_list`, così l'opt-out continua a valere senza conservare l'indirizzo. Restano intatti per obbligo di legge: `gdpr_consents`, `invoices`, `proposals`, `documents`. La cancellazione registra anche `grantedBy` (utente che l'ha eseguita) |
+
+**Da sapere su F1:**
+- Il default di `category` in `send_email`/`send_email_ex` è `marketing`: un invio di servizio deve dichiararlo esplicitamente.
+- La rimozione dalla lista è possibile via API admin, ma **non genera ancora un log di audit** (previsto da F1).
+- `UNSUBSCRIBE_SECRET` va impostata in produzione (default solo per sviluppo) e `PUBLIC_BASE_URL` deve puntare al dominio pubblico.
+
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
 - `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
@@ -90,7 +102,6 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 | ID | Problema | Dove |
 |---|---|---|
 | P8 | **Conferma dell'agente fornita negli argomenti.** `confirm=true` salta l'approvazione. Per `send_whatsapp` il parametro è obbligatorio nello schema dato al modello, quindi il modello può impostarlo da solo. La conferma deve arrivare da un'azione umana verificata dal server. | `agent_governance.py:160`, `agent_tools_phase_b.py` |
-| P9 | **Cancellazione GDPR incompleta.** Viene anonimizzato solo il documento del lead, e solo in parte. Restano, per esempio, email e nome nelle iscrizioni, attività, form e conversazioni. Anche l'export non copre tutte le collezioni. Con F1 va deciso quale dato minimo conservare per rispettare l'opt-out. | `gdpr_service.py` |
 | P10 | **Testo del consenso diverso da quello mostrato.** Nel form playbook l'utente vede un consenso che include il marketing e il materiale richiesto. Il testo salvato parla solo del playbook, ma la finalità registrata è `marketing`. Questi consensi **non vanno usati per il marketing** prima di una verifica legale. | `frontend/app/forms/playbook/page.tsx:27,95`, `routers/forms.py:30` |
 | P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
 | P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede; su LinkedIn non viene controllato. | `enrichment_service.py:96,322` |
@@ -114,7 +125,7 @@ Fonti controllate il 2026-12-01. Non sostituiscono un parere legale.
 Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
-2. **F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9).
+2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
 3. **Sicurezza e conformità:** P5 e P6 prima del deploy; P7 prima di usare l'arricchimento; P8 prima di affidare invii all'agente; P10 prima di usare i consensi del playbook.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.

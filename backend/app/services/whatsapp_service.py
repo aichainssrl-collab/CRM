@@ -154,6 +154,18 @@ async def reopen_conversation(conversation_id: str) -> Optional[dict]:
     return _to_dict(doc) if doc else None
 
 
+async def _contact_is_suppressed(conv: dict) -> bool:
+    """True se il contatto della conversazione è in lista "non contattare" (F1)."""
+    from app.services.suppression_service import is_suppressed
+    lead_id = conv.get("leadId")
+    if not lead_id:
+        return False
+    lead = await db["leads"].find_one({"_id": lead_id}, {"email": 1})
+    if lead and lead.get("email"):
+        return await is_suppressed(lead["email"])
+    return False
+
+
 async def send_message(
     conversation_id: str,
     body: str,
@@ -162,6 +174,9 @@ async def send_message(
     conv = await get_conversation(conversation_id)
     if not conv:
         return None
+
+    if await _contact_is_suppressed(conv):
+        raise ValueError("Contatto in lista «non contattare»: invio non consentito")
 
     wa_id = ""
     status = "sent"

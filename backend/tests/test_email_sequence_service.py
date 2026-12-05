@@ -39,6 +39,8 @@ async def mongo(monkeypatch):
     name = f"crm-seqtest-{uuid4().hex}"
     database = client[name]
     monkeypatch.setattr(svc, "db", database)
+    import app.services.suppression_service as supp
+    monkeypatch.setattr(supp, "db", database)
     yield database
     await client.drop_database(name)
     client.close()
@@ -400,3 +402,50 @@ async def test_removed_step_completes_enrollment(mongo, send):
 
     send.assert_not_awaited()
     assert (await _stored(mongo))["status"] == "completed"
+
+
+# ── F1: lista "non contattare" ──────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_suppressed_lead_cannot_be_enrolled(mongo, send):
+    from app.services.suppression_service import add_suppression
+    await add_suppression("mario@example.com", reason="manual")
+    await _seed(mongo, enrollments=[])
+
+    with pytest.raises(svc.EnrollmentConflictError):
+        await svc.enroll_lead(SEQ_ID, LEAD_ID)
+    send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_suppressed_lead_stops_active_enrollment(mongo, send):
+    from app.services.suppression_service import add_suppression
+    await _seed(mongo, enrollments=[_enrollment()])
+    await add_suppression("mario@example.com", reason="unsubscribed")
+
+    assert await svc.process_due_enrollments() == 0
+
+    send.assert_not_awaited()
+    assert (await _stored(mongo))["status"] == "unsubscribed"
+
+
+@pytest.mark.asyncio
+async def test_unsubscribe_enrollment_adds_global_suppression(mongo, send):
+    """La disiscrizione da una sequenza è un opt-out per tutti gli invii marketing (F1)."""
+    from app.services.suppression_service import is_suppressed
+    await _seed(mongo, enrollments=[_enrollment()])
+
+    await svc.unsubscribe_enrollment(SEQ_ID, ENR_ID)
+
+    assert await is_suppressed("mario@example.com") is True
+
+
+@pytest.mark.asyncio
+async def test_marketing_step_contains_unsubscribe_link(mongo, send):
+    await _seed(mongo, enrollments=[_enrollment()])
+
+    await svc.process_due_enrollments()
+
+    html = send.await_args.kwargs.get("html") or send.await_args.args[2]
+    assert "unsubscribe?token=" in html
+    assert "Disiscriviti" in html

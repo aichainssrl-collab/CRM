@@ -428,7 +428,10 @@ async def _send_whatsapp(args: dict, user_id: str) -> dict:
         return _err("conversationId e body obbligatori")
     if not args.get("confirm"):
         return _err("Invio messaggio esterno: ripeti con confirm=true dopo conferma")
-    msg = await ws.send_message(conv_id, body)
+    try:
+        msg = await ws.send_message(conv_id, body, sent_by=user_id)
+    except ValueError as exc:
+        return _err(str(exc))
     if not msg:
         return _err("Conversazione non trovata")
     return _ok("Messaggio inviato", messageId=msg.get("id"))

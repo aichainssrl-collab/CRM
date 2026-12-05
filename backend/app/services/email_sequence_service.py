@@ -4,7 +4,13 @@ Email sequence service — business logic for drip campaigns.
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 from app.services.db_service import db, new_id, utcnow, _to_dict
-from app.services.email_service import send_email
+from app.services.email_service import send_email, CATEGORY_MARKETING
+from app.services.suppression_service import (
+    add_suppression,
+    is_suppressed,
+    marketing_footer,
+    REASON_UNSUBSCRIBED,
+)
 from app.config import settings
 import logging
 
@@ -135,6 +141,9 @@ async def enroll_lead(seq_id: str, lead_id: str) -> Optional[dict]:
     if _is_opted_out(seq, lead):
         raise EnrollmentConflictError("Il lead si è disiscritto da questa sequenza")
 
+    if await is_suppressed(lead.get("email")):
+        raise EnrollmentConflictError("Il lead è nella lista «non contattare»")
+
     # Evita doppia iscrizione alla stessa sequenza
     existing = seq.get("enrollments") or []
     for enr in existing:
@@ -220,6 +229,14 @@ async def _deliver_step(seq_id: str, enrollment_id: str, step_index: int) -> str
         )
         return "skipped"
 
+    if await is_suppressed(lead.get("email")):
+        await _update_enrollment(
+            seq_id, enrollment_id,
+            {"status": "unsubscribed", "completedAt": utcnow(), "nextSendAt": None},
+            **expected,
+        )
+        return "skipped"
+
     already_sent = await db["email_sends"].find_one({
         "enrollmentId": enrollment_id,
         "stepIndex": step_index,
@@ -257,12 +274,18 @@ async def _send_step(lead: dict, sequence: dict, enrollment_id: str, step_index:
     body_html = body_html.replace("{firstName}", first_name)
     body_html = body_html.replace("{company}", lead.get("companyName") or "")
     subject = subject.replace("{firstName}", first_name)
+    body_html += marketing_footer(
+        lead["email"],
+        source=f"sequence:{sequence['id']}",
+        enrollment_id=enrollment_id,
+    )
 
     email_id = await send_email(
         to=lead["email"],
         subject=subject,
         html=body_html,
         idempotency_key=f"sequence/{enrollment_id}/{step_index}",
+        category=CATEGORY_MARKETING,
     )
 
     if email_id:
@@ -341,10 +364,22 @@ async def resume_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
 
 
 async def unsubscribe_enrollment(seq_id: str, enrollment_id: str) -> Optional[dict]:
-    return await _set_enrollment_status(
+    updated = await _set_enrollment_status(
         seq_id, enrollment_id,
         {"status": "unsubscribed", "completedAt": utcnow(), "nextSendAt": None},
     )
+    if updated:
+        # La disiscrizione vale per tutti gli invii marketing (F1), non solo
+        # per questa sequenza.
+        email = updated.get("leadEmail")
+        if email:
+            await add_suppression(
+                email,
+                reason=REASON_UNSUBSCRIBED,
+                source=f"sequence:{seq_id}",
+                lead_id=updated.get("leadId") or "",
+            )
+    return updated
 
 
 async def _set_enrollment_status(
