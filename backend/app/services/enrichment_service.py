@@ -4,9 +4,11 @@ EnrichmentService — Arricchimento automatico dei lead via web scraping (Scrapl
 Flusso:
   1. Estrae il dominio dall'email del lead
   2. Scraping del sito aziendale (httpx, veloce, no JS)
-  3. Scraping profilo LinkedIn personale (StealthyFetcher, anti-detection)
-  4. Scraping pagina LinkedIn aziendale (se trovata al passo 2)
-  5. Merge dei dati in MongoDB senza sovrascrivere campi già compilati manualmente
+  3. Merge dei dati in MongoDB senza sovrascrivere campi già compilati manualmente
+
+Nessun accesso a LinkedIn: scraping di profili e pagine aziendali rimosso (P7).
+La decisione del progetto è "nessuna automazione su LinkedIn" — solo link
+letti dal sito aziendale e usati a mano.
 
 Non sovrascrive mai campi già presenti nel documento originale del lead.
 """
@@ -164,27 +166,31 @@ def _infer_seniority(title: str) -> str:
 
 
 def _extract_linkedin_company_url(page_html: str) -> str | None:
-    """Cerca link linkedin.com/company/ nel HTML della pagina."""
+    """Estrae l'eventuale link linkedin.com/company/ pubblicato dal sito aziendale.
+
+    Salva solo l'URL come riferimento per l'utente: non viene mai effettuata
+    alcuna richiesta verso LinkedIn (decisione "nessuna automazione", P7).
+    """
     m = re.search(r'https?://(?:www\.)?linkedin\.com/company/([a-zA-Z0-9\-_]+)/?', page_html)
     return m.group(0).rstrip("/") if m else None
 
 
 # ── Scrapling import con fallback graceful ────────────────────────────────────
 
-def _get_fetchers():
+def _get_fetcher():
     """
     Importa Scrapling. Se non installato, ritorna None e logga warning.
     Questo evita crash del backend se scrapling non è ancora in requirements.
     """
     try:
-        from scrapling import Fetcher, StealthyFetcher
-        return Fetcher, StealthyFetcher
+        from scrapling import Fetcher
+        return Fetcher
     except ImportError:
         logger.warning(
             "scrapling non installato — enrichment disabilitato. "
             "Aggiungi 'scrapling' a requirements.txt e riavvia."
         )
-        return None, None
+        return None
 
 
 # ── EnrichmentService ─────────────────────────────────────────────────────────
@@ -197,7 +203,7 @@ class EnrichmentService:
         Salva i risultati in MongoDB e ritorna il dizionario dei campi aggiornati.
         Non sovrascrive campi già compilati nel documento originale.
         """
-        Fetcher, StealthyFetcher = _get_fetchers()
+        Fetcher = _get_fetcher()
         if not Fetcher:
             return {}
 
@@ -208,7 +214,7 @@ class EnrichmentService:
 
         accumulated: dict = {}
 
-        # ── Passo 1: sito aziendale ───────────────────────────────────────────
+        # ── Sito aziendale (unico canale: nessun accesso a LinkedIn, P7) ──────
         domain = _extract_domain(lead.get("email", ""))
         if domain:
             try:
@@ -217,34 +223,6 @@ class EnrichmentService:
                 logger.info("enrich[%s]: sito %s → %d campi", lead_id, domain, len(site_data))
             except Exception as e:
                 logger.warning("enrich[%s]: _scrape_website(%s) fallito: %s", lead_id, domain, e)
-
-        # ── Passo 2: profilo LinkedIn personale ───────────────────────────────
-        linkedin_url = lead.get("linkedinUrl") or accumulated.get("linkedinUrl")
-        if linkedin_url and "linkedin.com/in/" in str(linkedin_url):
-            try:
-                li_profile = await self._scrape_linkedin_profile(linkedin_url, StealthyFetcher)
-                # Non sovrascrivere campi già nel lead originale
-                for k, v in li_profile.items():
-                    if not lead.get(k) and k not in accumulated:
-                        accumulated[k] = v
-                logger.info("enrich[%s]: LinkedIn profile → %d campi", lead_id, len(li_profile))
-            except Exception as e:
-                logger.warning("enrich[%s]: _scrape_linkedin_profile fallito: %s", lead_id, e)
-
-        # ── Passo 3: pagina LinkedIn aziendale ───────────────────────────────
-        company_li = (
-            accumulated.get("customFields.companyLinkedinUrl")
-            or (lead.get("customFields") or {}).get("companyLinkedinUrl")
-        )
-        if company_li and "linkedin.com/company/" in str(company_li):
-            try:
-                li_company = await self._scrape_linkedin_company(company_li, StealthyFetcher)
-                for k, v in li_company.items():
-                    if not lead.get(k) and k not in accumulated:
-                        accumulated[k] = v
-                logger.info("enrich[%s]: LinkedIn company → %d campi", lead_id, len(li_company))
-            except Exception as e:
-                logger.warning("enrich[%s]: _scrape_linkedin_company fallito: %s", lead_id, e)
 
         if not accumulated:
             logger.info("enrich[%s]: nessun dato estratto", lead_id)
@@ -349,112 +327,3 @@ class EnrichmentService:
                 data["customFields.companyDescription"] = desc[:400]
 
         return {k: v for k, v in data.items() if v is not None and v != "" and v != []}
-
-    # ── LinkedIn profilo personale ─────────────────────────────────────────────
-
-    async def _scrape_linkedin_profile(self, url: str, StealthyFetcher) -> dict:
-        await _rate_limit("linkedin.com")
-
-        try:
-            page = StealthyFetcher(auto_match=True).get(
-                url,
-                timeout=20,
-                block_resources=True,  # blocca immagini/font per velocità
-            )
-        except Exception as e:
-            logger.warning("linkedin profile fetch error: %s", e)
-            return {}
-
-        data: dict = {}
-
-        # Nome — h1 principale
-        h1 = page.find("h1")
-        if h1:
-            parts = h1.text.strip().split(" ", 1)
-            if parts[0]:
-                data["firstName"] = parts[0].strip()
-            if len(parts) > 1 and parts[1]:
-                data["lastName"] = parts[1].strip()
-
-        # Headline / titolo
-        for selector in [".text-body-medium", "h2", '[class*="headline"]']:
-            el = page.find(selector)
-            if el and el.text.strip():
-                data["roleTitle"] = el.text.strip()
-                break
-
-        # Location
-        for selector in [".text-body-small.inline", '[class*="location"]']:
-            el = page.find(selector)
-            if el and el.text.strip():
-                data["customFields.location"] = el.text.strip()
-                break
-
-        # Seniority inferita
-        if data.get("roleTitle"):
-            data["roleSeniority"] = _infer_seniority(data["roleTitle"])
-
-        return {k: v for k, v in data.items() if v}
-
-    # ── LinkedIn pagina aziendale ──────────────────────────────────────────────
-
-    async def _scrape_linkedin_company(self, url: str, StealthyFetcher) -> dict:
-        await _rate_limit("linkedin.com")
-
-        try:
-            page = StealthyFetcher(auto_match=True).get(
-                url,
-                timeout=20,
-                block_resources=True,
-            )
-        except Exception as e:
-            logger.warning("linkedin company fetch error: %s", e)
-            return {}
-
-        data: dict = {}
-        html_str = page.content if hasattr(page, "content") else str(page)
-
-        # Numero dipendenti
-        for el in (page.find_all("dd") or []):
-            size = _parse_employee_count(el.text)
-            if size:
-                data["numEmployeesRange"] = size
-                break
-
-        # Industry
-        for selector in ['[data-test-id="about-us__industry"]', '.industry', '[class*="industry"]']:
-            el = page.find(selector)
-            if el and el.text.strip():
-                data["industry"] = el.text.strip()
-                break
-
-        # Followers
-        for el in (page.find_all("span") or []):
-            if "follower" in el.text.lower() and any(c.isdigit() for c in el.text):
-                data["customFields.linkedinFollowers"] = el.text.strip()
-                break
-
-        # Specialties → tags CRM
-        for selector in ['[data-test-id="about-us__specialties"]', '[class*="specialties"]']:
-            el = page.find(selector)
-            if el and el.text.strip():
-                specs = [s.strip() for s in el.text.split(",") if s.strip()][:8]
-                if specs:
-                    data["tags"] = specs
-                break
-
-        # Descrizione aziendale
-        for selector in ['[data-test-id="about-us__description"]', '[class*="about-us"]']:
-            el = page.find(selector)
-            if el and el.text.strip():
-                data["customFields.companyDescription"] = el.text.strip()[:400]
-                break
-
-        # Founded year
-        m = re.search(r'\b(19|20)\d{2}\b', html_str)
-        if m:
-            year = int(m.group(0))
-            if 1900 < year <= 2024:
-                data["customFields.foundedYear"] = year
-
-        return {k: v for k, v in data.items() if v}

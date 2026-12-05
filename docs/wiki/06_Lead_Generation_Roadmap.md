@@ -20,7 +20,7 @@
 | Apollo | **Resta, ma facoltativo.** La pipeline gratuita è quella principale; Apollo si attiva solo se la chiave è configurata |
 | Fonte aziende | **OpenStreetMap + siti aziendali** come base. Scraper di Google Maps **solo in pilota**, a basso volume, isolato |
 | Invio | Nessuna email parte senza approvazione umana finché i KPI del pilota non sono verdi. **Invii a freddo bloccati** (vedi sopra) |
-| LinkedIn | **Nessuna automazione** (viola i termini di LinkedIn). Solo bozze da copiare a mano. ⚠️ Il codice attuale non rispetta ancora questa decisione (P7 in [[07_Stato_Progetto]]) |
+| LinkedIn | **Nessuna automazione** (viola i termini di LinkedIn). Solo bozze da copiare a mano. ✅ Rispettata dal 2026-12-05: lo scraping LinkedIn è stato rimosso dall'arricchimento (P7 in [[07_Stato_Progetto]]) |
 
 ---
 

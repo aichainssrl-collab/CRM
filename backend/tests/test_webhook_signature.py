@@ -1,8 +1,8 @@
 """
-P6 â€” Il webhook WhatsApp pubblico deve verificare X-Hub-Signature-256.
+P6 — Il webhook WhatsApp pubblico deve verificare X-Hub-Signature-256.
 
 Problema: il POST pubblico accettava payload non firmati: chiunque poteva
-inserire messaggi falsi. La firma Ã¨ HMAC-SHA256 dell'App Secret Meta sul
+inserire messaggi falsi. La firma è HMAC-SHA256 dell'App Secret Meta sul
 corpo della richiesta.
 """
 import hashlib

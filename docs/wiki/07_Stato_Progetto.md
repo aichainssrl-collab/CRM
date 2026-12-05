@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG) e P6 (firma webhook WhatsApp) risolti — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp) e P7 (scraping LinkedIn rimosso) risolti — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -95,6 +95,14 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - In locale, per testare gli handler interni senza OIDC, impostare `DEBUG=true` esplicitamente nel proprio `.env`.
 - Per ricevere messaggi WhatsApp in arrivo va impostata `WHATSAPP_APP_SECRET` (App Secret della app Meta); con la variabile vuota il webhook resta chiuso.
 
+### ✅ Risolti: P7 scraping di LinkedIn (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P7 | Rimossi da `enrichment_service.py` lo scraping del profilo LinkedIn personale e della pagina aziendale (`StealthyFetcher`). L'arricchimento usa **solo il sito aziendale** del dominio email. L'eventuale link LinkedIn pubblicato sul sito viene salvato come riferimento (`customFields.companyLinkedinUrl`) ma **non viene mai seguito**: decisione "nessuna automazione su LinkedIn" rispettata. Test di regressione in `tests/test_enrichment_service.py` (nessuna richiesta verso linkedin.com e assenza di `StealthyFetcher` nel codice). |
+
+**Da sapere su P7:** il campo `linkedinUrl` sul lead resta (dati inseriti a mano o da Apollo), come riferimento per l'utente. Nessun flusso automatico lo apre.
+
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
 - `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
@@ -102,9 +110,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 ### 🔴 Da risolvere prima di andare in produzione
 
-| ID | Problema | Dove |
-|---|---|---|
-| P7 | **Scraping di LinkedIn.** L'arricchimento usa `StealthyFetcher` sui profili e sulle pagine aziendali, in contrasto con la decisione "nessuna automazione". Può partire in automatico alla creazione di un lead tramite API. | `enrichment_service.py:225,241,355,401`, `routers/leads.py` |
+*Nessuno al momento.* (P5, P6 e P7 risolti — vedi sezioni successive.)
 
 ### 🟡 Importanti
 
@@ -135,7 +141,7 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5 e P6~~ ✅ fatti. Restano: P7 prima di usare l'arricchimento; P8 prima di affidare invii all'agente; P10 prima di usare i consensi del playbook.
+3. **Sicurezza e conformità:** ~~P5, P6 e P7~~ ✅ fatti. Restano: P8 prima di affidare invii all'agente; P10 prima di usare i consensi del playbook.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
 6. **Prima di qualsiasi campagna consentita:** F2, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
