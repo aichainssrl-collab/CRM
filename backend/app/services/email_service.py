@@ -2,6 +2,7 @@ import httpx
 import logging
 from app.config import settings
 from app.services.suppression_service import is_suppressed, marketing_footer
+from app.services.bounce_service import is_marketing_suspended
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,15 @@ async def send_email_ex(
         return {
             "ok": False, "id": None, "mock": False, "suppressed": True,
             "error": "Destinatario in lista non contattare",
+            "from": settings.EMAIL_FROM,
+        }
+
+    if category == CATEGORY_MARKETING and await is_marketing_suspended():
+        # F2: bounce rate oltre soglia — invii marketing sospesi globalmente
+        logger.info("[EMAIL] Bloccato invio marketing a %s (marketing sospeso)", to)
+        return {
+            "ok": False, "id": None, "mock": False, "suppressed": True,
+            "error": "Invii marketing sospesi: bounce rate oltre la soglia",
             "from": settings.EMAIL_FROM,
         }
 

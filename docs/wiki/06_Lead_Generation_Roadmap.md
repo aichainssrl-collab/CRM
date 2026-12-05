@@ -60,7 +60,7 @@ Ricontrollato sul codice al commit `ef89687` (2026-12-01). "C'è" indica che il 
 | **Catalogo segnali con prove e affidabilità** | ❌ manca | — |
 | **Verifica email** | ❌ manca | — |
 | **Lista globale "non contattare"** (opt-out valido su tutte le sequenze) | 🟡 parziale (2026-12-05) | `suppression_list` con controllo comune negli invii marketing; mancano risposta a opt-out testuale e UI |
-| **Gestione rimbalzi + blocco automatico** | ❌ manca | — |
+| **Gestione rimbalzi + blocco automatico** | ✅ fatto (2026-12-05) | webhook Resend firmato (Svix), suppression su rimbalzo permanente e reclamo, sospensione marketing oltre soglia |
 | **Warmup del dominio e tetto giornaliero** | ❌ manca | — |
 | **Controllo automatico prima dell'invio** | ❌ manca | — |
 | **Base giuridica registrata per ogni lead** | 🟡 parziale | consensi dei form e nota negli import Apollo; il legittimo interesse non autorizza le email promozionali |
@@ -83,6 +83,8 @@ Ordinate per priorità. **La Fase 1 è necessaria, ma non sblocca gli invii a fr
 - Annullare un opt-out solo a mano, con motivo registrato nel log di audit.
 
 **F2. Rimbalzi e blocco automatico** *(da Harvey)*
+> **Stato 2026-12-05: fatto.** Webhook `POST /api/v1/webhooks/resend` con verifica firma Svix (fail closed). `email.bounced` permanente → email marcata `invalid`, suppression list, iscrizioni in pausa; temporaneo → solo pausa. `email.complained` → opt-out immediato + notifica admin. Bounce rate su finestra 7 giorni: oltre il **3%** (campione minimo 20 esiti) vengono sospesi tutti gli invii marketing e l'admin riceve notifica; `POST /api/v1/bounces/resume` (admin) riattiva.
+
 - Webhook Resend (`bounced`, `complained`) → email marcata `invalid`, invii in coda per quel lead annullati.
 - Se i rimbalzi superano il **3%** → stop di tutti gli invii a freddo e notifica all'admin.
 - Un reclamo (spam) → opt-out immediato + notifica.

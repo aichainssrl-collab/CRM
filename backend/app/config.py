@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     # Email
     RESEND_API_KEY: str = "re_fake_key"
     EMAIL_FROM: str = "noreply@aichainsolutions.net"
+    # Firma dei webhook Resend (Svix). Vuoto = webhook chiuso (F2).
+    RESEND_WEBHOOK_SECRET: str = ""
+    # Soglia bounce rate (percentuale) oltre la quale sospendere gli invii marketing
+    BOUNCE_RATE_THRESHOLD: float = 3.0
+    # Campione minimo di esiti prima di applicare la soglia (evita falsi allarmi)
+    BOUNCE_RATE_MIN_SAMPLE: int = 20
 
     # Company block for PDF proposals/invoices
     COMPANY_NAME: str = "AiChain Solutions"

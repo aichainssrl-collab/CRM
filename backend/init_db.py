@@ -71,6 +71,11 @@ INDEXES = {
         [("leadId", 1)],
         [("createdAt", -1)],
     ],
+    "email_events": [
+        [("type", 1)],
+        [("createdAt", -1)],
+        [("email", 1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],

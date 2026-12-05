@@ -25,6 +25,7 @@ REASON_UNSUBSCRIBED = "unsubscribed"      # disiscrizione dal destinatario
 REASON_MANUAL = "manual"                  # inserita da un utente CRM
 REASON_GDPR_ERASURE = "gdpr_erasure"      # cancellazione GDPR Art.17
 REASON_COMPLAINT = "complaint"            # reclamo/rimbalzo segnalato
+REASON_BOUNCE = "bounce"                  # rimbalzo permanente (Resend)
 
 _TOKEN_SEPARATOR = "."
 

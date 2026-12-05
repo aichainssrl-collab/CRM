@@ -20,6 +20,7 @@ from app.routers import (
     analytics, reports, email_sequences, notifications, export, admin, calendar,
     products, proposals, workflows, invoices, content, email_templates,
     whatsapp, competitors, apollo, crm_agent, suppression, public_unsubscribe,
+    bounces,
 )
 from app.tasks import handlers
 from app.services.db_service import db as mongo_db
@@ -98,6 +99,8 @@ app.include_router(bookings.router, prefix="/api/v1/bookings", tags=["bookings"]
 app.include_router(whatsapp.public_router, prefix="/api/v1/whatsapp", tags=["whatsapp-webhook"])
 app.include_router(suppression.router, prefix="/api/v1/suppression", tags=["suppression"])
 app.include_router(public_unsubscribe.router, prefix="/api/v1/public", tags=["public"])
+app.include_router(bounces.router, prefix="/api/v1/bounces", tags=["bounces"])
+app.include_router(bounces.public_router, prefix="/api/v1/webhooks", tags=["webhooks"])
 
 # Cloud Tasks handlers (OIDC protected)
 app.include_router(handlers.router, prefix="/tasks/handlers", tags=["tasks-internal"])

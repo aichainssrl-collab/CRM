@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente) e P18 (form booking/assessment) risolti — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami) implementata — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -14,7 +14,6 @@
 - **Login locale verificato con l'emulatore:** creazione dell'account e cambio password, accesso dalla pagina di login, dashboard, API riservate agli admin e account conservato dopo `down` e `up`. Vedi [[04_ADRs/004_Login_Locale_Emulatore|ADR-004]].
 - **Non verificato:** login con il Firebase reale, pagine interne diverse dalla dashboard, invio dei form e stato reale di GCP, Atlas, Resend e Firebase. La CI non esegue `next build`.
 - **Test delle sequenze:** `test_email_sequence_service.py` esegue il servizio su un MongoDB reale e simula solo l'invio. Usa `TEST_MONGODB_URI` (default `mongodb://127.0.0.1:27017`) e un database temporaneo. Senza MongoDB i test vengono saltati; con la variabile `CI` impostata, invece, falliscono. Nella pipeline Cloud Build non c'è MongoDB.
-- **Non coperto:** l'arricchimento da siti e LinkedIn non ha test dedicati.
 
 ## 1. Cosa c'è
 
@@ -33,12 +32,12 @@ L'azione `send_email` dei workflow è solo un placeholder: scrive un log e non i
 
 ## 2. Roadmap lead generation (F1–F15)
 
-La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. Nessuna funzione è completa.
+La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale e F2 è completa; il resto non lo è.
 
 | Funzione | Stato | Cosa esiste oggi |
 |---|---|---|
 | F1 Lista "non contattare" | 🟡 | Collezione `suppression_list` (hash dell'email), controllo comune prima di ogni invio marketing (`send_email_ex` distingue `marketing`/`service`), link di disiscrizione nelle email e endpoint pubblico, API CRM di gestione. Mancano: riconoscimento dell'opt-out nelle risposte (F15) e UI di amministrazione. Vedi [[04_ADRs/005_Suppression_List_GDPR_Erasure|ADR-005]] |
-| F2 Rimbalzi e reclami | ❌ | Nessun webhook Resend |
+| F2 Rimbalzi e reclami | ✅ | Webhook Resend firmato (Svix, fail closed): rimbalzo permanente → suppression + invii fermati; reclamo → opt-out immediato + notifica; bounce rate > 3% → invii marketing sospesi. `POST /api/v1/webhooks/resend`, stato/sblocco su `/api/v1/bounces`. Serve `RESEND_WEBHOOK_SECRET` |
 | F3 Verifica email | ❌ | Solo controllo del formato |
 | F4 Controllo pre-invio | ❌ | `send_email_ex` invia senza controlli sul destinatario |
 | F5 Warmup e tetti | ❌ | Solo il limite di 50 email al giorno per utente dell'agente; non vale per sequenze e altri invii |
@@ -49,7 +48,7 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. Nessuna funzione 
 | F10 Liste target | 🟡 | Segmenti e filtri salvati; mancano segnali e motivo scritto |
 | F11 Skill di vendita | 🟡 | Esiste il sistema di skill modificabili; mancano le quattro skill previste |
 | F12 Umanizzatore italiano | ❌ | — |
-| F13 LinkedIn senza automazione | ❌ | Manca il flusso previsto; il codice attuale fa scraping di LinkedIn (P7) |
+| F13 LinkedIn senza automazione | ❌ | Manca il flusso previsto (bozze manuali). Lo scraping di LinkedIn è stato rimosso (P7 risolto) |
 | F14 Outbox | 🟡 | Esistono le approvazioni dell'agente, non collegate alle sequenze |
 | F15 Gestione risposte | ❌ | Le risposte email non vengono lette e non fermano le sequenze. Solo WhatsApp riceve messaggi |
 
@@ -71,6 +70,11 @@ Rilevati leggendo il codice. Prima di ogni correzione, scrivere un test che ripr
 | P4 | Se l'invio fallisce, lo step resta lo stesso e si riprova dopo 1 ora. Dopo 3 tentativi l'iscrizione va in pausa. La [chiave di idempotenza Resend](https://resend.com/docs/dashboard/emails/idempotency-keys) evita i doppi invii per 24 ore |
 
 Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocco di tutta l'elaborazione per un singolo errore e la pausa non salvata quando il lead non esiste più.
+
+**Da sapere:**
+- ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
+- `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
+- L'opt-out globale vale per tutti gli invii marketing con F1 (`suppression_list`); il riconoscimento dell'opt-out nelle risposte testuali resta in F15.
 
 ### ✅ Risolti: F1 lista "non contattare" e P9 cancellazione GDPR (2026-12-05)
 
@@ -125,20 +129,27 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 |---|---|
 | P18 | Aggiunti gli endpoint pubblici mancanti: `POST /api/v1/forms/assessment` (crea il lead, registra il consenso con finalità `service_communication`, notifica il team) e `POST /api/v1/forms/booking` (cerca lo slot libero nella data e fascia richiesta — mattina 09-12, pomeriggio 14-18 — e prenota via `create_booking` con claim atomico; se non c'è nessuno slot risponde 409). Le pagine dei form funzionano senza modifiche al payload. Test in `tests/test_forms_router.py` e `tests/test_booking_service.py`. |
 
-**Da sapere:**
-- ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
-- `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
-- L'opt-out **non vale ancora per tutte le sequenze**: serve F1. Anche gli altri punti di invio non lo controllano.
+### ✅ Fatto: F2 rimbalzi e reclami (2026-12-05)
+
+| Funzione | Realizzazione |
+|---|---|
+| F2 | Webhook pubblico `POST /api/v1/webhooks/resend` con verifica firma Svix (`svix-id`/`svix-timestamp`/`svix-signature`, HMAC-SHA256 sul corpo esatto, finestra anti-replay 5 min). **Fail closed:** senza `RESEND_WEBHOOK_SECRET` il webhook resta chiuso. `email.bounced` con tipo `Permanent` → email marcata `invalid` sul lead, inserimento in suppression list (`reason=bounce`), iscrizioni alle sequenze messe in pausa; `Temporary` → solo pausa (`soft_bounced`). `email.complained` → opt-out immediato in suppression list (`reason=complaint`), iscrizioni `unsubscribed`, notifica a tutti gli admin. Il bounce rate (finestra 7 giorni su `email_events`, campione minimo 20 esiti) oltre il 3% sospende **tutti** gli invii marketing al choke point di `send_email_ex` e notifica l'admin; `POST /api/v1/bounces/resume` (admin) riattiva. Test in `tests/test_f2_bounces.py`. |
+
+**Da sapere su F2:**
+- Il threshold e il campione minimo sono configurabili: `BOUNCE_RATE_THRESHOLD` (default 3.0%) e `BOUNCE_RATE_MIN_SAMPLE` (default 20).
+- Da configurare in produzione: webhook su `https://<backend>/api/v1/webhooks/resend` con gli eventi `email.delivered`, `email.bounced`, `email.complained`, e `RESEND_WEBHOOK_SECRET` dalla dashboard Resend.
+- Resend richiede rimbalzi < 4% e reclami < 0,08%: la soglia del 3% interviene prima del limite contrattuale.
 
 ### 🔴 Da risolvere prima di andare in produzione
 
-*Nessuno al momento.* (P5, P6 e P7 risolti — vedi sezioni successive.)
+*Nessuno al momento.* (P5, P6 e P7 risolti — vedi sezioni precedenti.)
 
 ### 🟡 Importanti
 
-*Nessuno al momento.* (P8, P10 e P18 risolti; i problemi noti sono chiusi.)
+| ID | Problema | Dove |
+|---|---|---|
 | P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
-| P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede; su LinkedIn non viene controllato. | `enrichment_service.py:96,322` |
+| P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede. | `enrichment_service.py:96,322` |
 | P13 | **Nessuna pianificazione trovata per le sequenze.** L'handler esiste, ma gli script di infrastruttura del repository non creano un job Cloud Scheduler. Senza client Cloud Tasks, `enqueue_task` risponde `True` senza eseguire nulla. | `handlers.py`, `cloud_tasks.py` |
 | P14 | **Configurazione del deploy incompleta.** Le pipeline non passano al backend `APOLLO_API_KEY` né le chiavi LLM. | `cloudbuild.yaml`, `scripts/deploy.sh` |
 | P15 | **Indirizzo del backend errato nel frontend su Cloud Run.** Next.js fissa i `rewrites` durante la build: l'indirizzo è stato trovato nel manifest dell'immagine Docker. Le pipeline passano `BACKEND_URL` solo all'avvio, quindi l'immagine userebbe `localhost:8088`. Anche i form usano `localhost:8000` se manca `NEXT_PUBLIC_API_URL`. Il Dockerfile ora accetta entrambi come argomenti di build: **vanno aggiunti alle pipeline**. Non verificato su Cloud Run. | `cloudbuild.yaml`, `cloudbuild-frontend.yaml`, `scripts/deploy.sh` |
@@ -160,10 +171,10 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5, P6, P7, P8 e P10~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F2/F4/F14/F15.
+3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10 e F2~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F4/F14/F15.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
-6. **Prima di qualsiasi campagna consentita:** F2, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
+6. **Prima di qualsiasi campagna consentita:** ~~F2~~, F4, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
 
 ## 6. Documenti da non usare come stato attuale
 
@@ -174,6 +185,6 @@ Proposta, non ancora approvata:
 | `tasks/todo.md` | Vecchia lista dell'agente marketing: le caselle non riflettono i moduli già consegnati |
 | `docs/agent-crm-roadmap-tasks.md` | La gap analysis iniziale precede le fasi A–G |
 | `docs/CRM_ARCHITECTURE_PHASE*.md` | Specifiche storiche. Esempio: lo scheduler descritto nella Fase 2 non è nel codice |
-| `docs/crm-agent-documentazione.md` | Utile per l'agente, ma il totale di 371 test è superato. "Produzione-ready" va letto insieme a P8 |
+| `docs/crm-agent-documentazione.md` | Utile per l'agente, ma il totale di 371 test è superato. "Produzione-ready" va letto insieme agli altri problemi noti |
 
 **Da chiarire:** `.firebaserc` usa `aichain-crm-dev` e `aichain-crm-prod`, mentre README e pipeline usano `level-facility-479122-u4`. Il README indica le fasi 3–20, ma la cronologia Git arriva alla Phase 26.

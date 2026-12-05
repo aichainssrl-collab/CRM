@@ -57,7 +57,8 @@ async def test_unknown_category_rejected():
 
 @pytest.mark.asyncio
 async def test_marketing_passes_when_not_suppressed():
-    with patch("app.services.email_service.is_suppressed", new_callable=AsyncMock) as mock_is:
+    with patch("app.services.email_service.is_suppressed", new_callable=AsyncMock) as mock_is, \
+         patch("app.services.email_service.is_marketing_suspended", new_callable=AsyncMock, return_value=False):
         mock_is.return_value = False
         result = await send_email_ex("mario@example.com", "Oggetto", "<p>ciao</p>",
                                      category=CATEGORY_MARKETING)
