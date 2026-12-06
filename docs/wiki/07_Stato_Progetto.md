@@ -42,7 +42,7 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale; F
 | F4 Controllo pre-invio | ✅ | `pre_send_check.check_email` al choke point marketing: tag di unione, frasi vietate, lunghezza, link, testo nascosto, destinatario non valido, footer legale. Solo `category=marketing`. Adattamenti rispetto a Harvey documentati nella [[06_Lead_Generation_Roadmap]] |
 | F5 Warmup e tetti | ❌ | Solo il limite di 50 email al giorno per utente dell'agente; non vale per sequenze e altri invii |
 | F6 Base giuridica | 🟡 | Consensi dei form e nota `legitimate_interest` negli import Apollo. Mancano i campi sul lead; CSV, Excel e creazione manuale non registrano nulla |
-| F7 Fonte gratuita di aziende | ❌ | — |
+| F7 Fonte gratuita di aziende | 🟡 | Ricerca aziende via Openapi Company API ([[04_ADRs/006_Openapi_Company_Discovery|ADR-006]]): collezione `companies` separata dai lead, solo dati d'impresa (niente PEC, soci, contatti), conteggio gratuito, scaricamento solo admin con tetto per esecuzione. Funziona in modalità finta e sandbox; produzione bloccata da regione dati/DPA. Mancano UI, OSM e passaggio azienda → lead |
 | F8 Arricchimento esteso | 🟡 | Home page, tecnologie e dimensione. Mancano P.IVA, PEC, sede e pagine contatti/team |
 | F9 Segnali con prova | ❌ | Solo campi sul lead, senza storico né fonte |
 | F10 Liste target | 🟡 | Segmenti e filtri salvati; mancano segnali e motivo scritto |
@@ -53,7 +53,7 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale; F
 | F15 Gestione risposte | ❌ | Le risposte email non vengono lette e non fermano le sequenze. Solo WhatsApp riceve messaggi |
 
 **Vincoli tecnici:**
-- `LeadBase.email` è obbligatorio. Prima di F7 va deciso come salvare le aziende trovate senza email (entità separata o email facoltativa). Non usare email finte.
+- `LeadBase.email` è obbligatorio. Deciso (ADR-006): le aziende trovate vanno nella collezione separata `companies`, non nei lead. Non usare email finte.
 - I punti di invio sono molti (sequenze, agente, form, prenotazioni, proposte, fatture, report, promemoria). Il controllo F1/F4 deve stare in un punto comune e distinguere **marketing** da **servizio**: un opt-out marketing non deve bloccare, per esempio, una fattura.
 
 ## 3. Problemi aperti

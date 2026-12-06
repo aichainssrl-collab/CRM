@@ -126,6 +126,7 @@ Blocca l'email se trova uno di questi casi:
 ### Fase 2 — Trovare e qualificare aziende (gratis)
 
 **F7. Fonte aziende gratuita**
+- **Stato (2026-12-06):** prima fonte implementata con **Openapi Company API** (Registro Imprese, a consumo), vedi [[04_ADRs/006_Openapi_Company_Discovery|ADR-006]]. Le aziende vanno nella collezione `companies`, **non** nei lead: i punti sotto su `status="discovered"` sono superati.
 - **OpenStreetMap** (Overpass API, gratis): ricerca per comune o raggio + categoria (es. `office=accountant`, `office=lawyer`, `office=company`). Ogni città viene geocodificata una sola volta.
 - **Pilota Google Maps** (`gosom/google-maps-scraper` in Docker, isolato): solo per misurare quanto copre in più rispetto a OSM. Volumi bassi, dati marcati `dataSource=maps_pilot`.
 - Le aziende nuove entrano come lead con `status="discovered"` e non partono in nessuna sequenza finché non sono qualificate.
@@ -250,4 +251,4 @@ Tutti gli endpoint passano da `require_sales` (o `require_admin` dove indicato).
 5. ~~**Gestione risposte:** cosa fa oggi il CRM quando un lead risponde a una sequenza?~~ **Risposta (2026-12-01):** nulla. Le risposte email non vengono lette e la sequenza non si ferma.
 6. **Segmenti prioritari:** da quale target partiamo nel pilota? Consiglio: commercialisti in 1–2 province, il segmento più omogeneo e con siti più completi. Per ora vale solo per ricerca e qualifica, non per gli invii.
 7. **Acquisizione con consenso:** quali canali usiamo per ottenere contatti con un consenso valido? Chi segue il parere legale?
-8. **Aziende senza email:** creiamo un'entità separata o rendiamo facoltativa l'email del lead? Oggi è obbligatoria. Da decidere prima di F7.
+8. ~~**Aziende senza email:** creiamo un'entità separata o rendiamo facoltativa l'email del lead?~~ **Deciso (2026-12-06):** entità separata `companies` (ADR-006).

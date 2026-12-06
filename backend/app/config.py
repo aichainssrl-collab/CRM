@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     APOLLO_API_KEY: str = ""
     APOLLO_API_BASE: str = "https://api.apollo.io/api/v1"
 
+    # Openapi Company API — ricerca aziende italiane (F7, ADR-006).
+    # Token vuoto = mock. Default sulla sandbox: per la produzione impostare
+    # esplicitamente https://company.openapi.com
+    OPENAPI_COMPANY_TOKEN: str = ""
+    OPENAPI_COMPANY_BASE: str = "https://test.company.openapi.com"
+    # Tetto di record per singola ricerca a pagamento
+    OPENAPI_MAX_RECORDS_PER_RUN: int = 200
+
     # LLM Marketing Agent (multi-provider)
     OPENAI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None
