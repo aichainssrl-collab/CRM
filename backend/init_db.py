@@ -76,6 +76,15 @@ INDEXES = {
         [("createdAt", -1)],
         [("email", 1)],
     ],
+    "companies": [
+        [("address.province", 1)],
+        [("atecoCode", 1)],
+        [("companyName", 1)],
+        [("deletedAt", 1)],
+    ],
+    "discovery_runs": [
+        [("createdAt", -1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],
@@ -112,6 +121,14 @@ async def create_indexes():
         logger.info("Created unique index on suppression_list.emailHash")
     except Exception as e:
         logger.warning(f"suppression_list.emailHash unique index: {e}")
+
+    # Deduplica delle aziende trovate (F7). Solo indice univoco: un indice
+    # normale con lo stesso nome farebbe fallire questo (vedi P16).
+    try:
+        await db["companies"].create_index([("vatCode", 1)], unique=True)
+        logger.info("Created unique index on companies.vatCode")
+    except Exception as e:
+        logger.warning(f"companies.vatCode unique index: {e}")
 
     logger.info("Index creation complete.")
     client.close()

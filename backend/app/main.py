@@ -20,7 +20,7 @@ from app.routers import (
     analytics, reports, email_sequences, notifications, export, admin, calendar,
     products, proposals, workflows, invoices, content, email_templates,
     whatsapp, competitors, apollo, crm_agent, suppression, public_unsubscribe,
-    bounces,
+    bounces, companies,
 )
 from app.tasks import handlers
 from app.services.db_service import db as mongo_db
@@ -91,6 +91,7 @@ app.include_router(email_templates.router, prefix="/api/v1/email-templates", tag
 app.include_router(whatsapp.router, prefix="/api/v1/whatsapp", tags=["whatsapp"])
 app.include_router(competitors.router, prefix="/api/v1/competitors", tags=["competitors"])
 app.include_router(apollo.router, prefix="/api/v1/apollo", tags=["apollo"])
+app.include_router(companies.router, prefix="/api/v1/companies", tags=["companies"])
 app.include_router(crm_agent.router, prefix="/api/v1/agent", tags=["agent"])
 
 # Routers pubblici (no auth)

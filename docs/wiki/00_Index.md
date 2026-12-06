@@ -13,6 +13,7 @@ Sia gli sviluppatori umani che gli agenti AI (LLM) devono consultare questa wiki
 - [[04_ADRs/003_Docker_Compose_Locale|ADR-003: Docker Compose]] - Come avviare tutto il progetto in locale.
 - [[04_ADRs/004_Login_Locale_Emulatore|ADR-004: Login locale]] - Come accedere senza credenziali Firebase (mai in produzione).
 - [[04_ADRs/005_Suppression_List_GDPR_Erasure|ADR-005: Lista non contattare]] - Suppression list (F1) e conservazione minima dopo la cancellazione GDPR (P9).
+- [[04_ADRs/006_Openapi_Company_Discovery|ADR-006: Ricerca aziende]] - Openapi Company API (F7), collezione `companies` separata dai lead.
 - [[05_LLM_Guidelines]] - Regole specifiche per l'interazione degli agenti AI con questo progetto.
 - [[06_Lead_Generation_Roadmap]] - Sintesi della ricerca sui tool di lead generation e roadmap delle funzioni da aggiungere.
 - [[07_Stato_Progetto]] - **Da leggere per primo:** stato verificato, problemi aperti, vincoli e prossimi passi.

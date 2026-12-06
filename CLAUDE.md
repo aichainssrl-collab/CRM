@@ -250,6 +250,8 @@ aichain-crm/
 | `bookings` | Prenotazioni demo | |
 | `gdpr_consents` | Log consensi GDPR | **Append-only** — audit trail |
 | `suppression_list` | Lista "non contattare" (F1) | `emailHash` univoco; dopo una cancellazione GDPR resta solo l'hash |
+| `companies` | Aziende trovate (F7, ADR-006) | Solo dati d'impresa, `vatCode` univoco, **non** sono lead |
+| `discovery_runs` | Log delle ricerche aziende | Filtri, quantità, autore |
 
 Connessione locale: `mongodb://localhost:27017` — DB: `crm-aichain-db`
 
