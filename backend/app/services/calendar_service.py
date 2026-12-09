@@ -48,6 +48,24 @@ async def get_calendar_events(year: int, month: int) -> list[dict]:
             "timeSlot": booking.get("timeSlot"),
         })
 
+    # Appuntamenti (F16)
+    appt_cursor = db["appointments"].find({
+        "deletedAt": None,
+        "startTime": {"$gte": start, "$lt": end},
+        "status": {"$nin": ["cancelled"]},
+    }).sort("startTime", 1)
+    async for appt in appt_cursor:
+        events.append({
+            "id": appt["_id"],
+            "type": "appointment",
+            "title": appt.get("title", ""),
+            "date": appt.get("startTime").isoformat() if appt.get("startTime") else None,
+            "status": appt.get("status", "scheduled"),
+            "assignedTo": appt.get("assignedTo"),
+            "meetingType": appt.get("meetingType"),
+            "endTime": appt.get("endTime").isoformat() if appt.get("endTime") else None,
+        })
+
     # Deal expected close dates
     deal_cursor = db["deals"].find({
         "deletedAt": None,
@@ -100,6 +118,22 @@ async def get_upcoming_events(days: int = 7) -> list[dict]:
             "type": "booking",
             "title": f"Demo — {booking.get('firstName', '')} {booking.get('lastName', '')}".strip(),
             "date": booking.get("preferredDate").isoformat() if booking.get("preferredDate") else None,
+        })
+
+    # Appuntamenti (F16)
+    appt_cursor = db["appointments"].find({
+        "deletedAt": None,
+        "status": "scheduled",
+        "startTime": {"$gte": now, "$lte": end},
+    }).sort("startTime", 1)
+    async for appt in appt_cursor:
+        events.append({
+            "id": appt["_id"],
+            "type": "appointment",
+            "title": appt.get("title", ""),
+            "date": appt.get("startTime").isoformat() if appt.get("startTime") else None,
+            "assignedTo": appt.get("assignedTo"),
+            "meetingType": appt.get("meetingType"),
         })
 
     # Sort by date

@@ -197,6 +197,8 @@ Regole: tutto si copia a mano; massimo 20 inviti al giorno, indicato nella UI. I
 - Stop della sequenza appena arriva una risposta.
 - Se il prospect chiede un contratto o un prezzo, la conversazione passa a un umano.
 
+> **Fuori da questa roadmap:** la **F16 — gestione appuntamenti e agenda** (richiesta in seguito) non riguarda la lead generation: implementata, vedi [[07_Stato_Progetto]].
+
 ---
 
 ## 5. Contratti API proposti (per sviluppo parallelo backend/frontend)

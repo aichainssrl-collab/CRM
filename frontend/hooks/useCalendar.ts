@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api";
 
 export interface CalendarEvent {
   id: string;
-  type: "task" | "booking" | "deal";
+  type: "task" | "booking" | "deal" | "appointment";
   title: string;
   date: string | null;
   status: string;

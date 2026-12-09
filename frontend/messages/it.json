@@ -73,7 +73,8 @@
     "prospects": "Prospect",
     "agent": "Agente CRM",
     "outbox": "Outbox",
-    "replies": "Risposte"
+    "replies": "Risposte",
+    "agenda": "Agenda"
   },
   "navbar": {
     "search": "Cerca...",
@@ -1041,5 +1042,51 @@
     "snippet": "Estratto",
     "noBody": "Corpo non disponibile (solo oggetto).",
     "sequenceNote": "La sequenza del mittente è stata fermata; opt-out e passaggio a umano sono automatici."
+  },
+  "agenda": {
+    "title": "Agenda",
+    "subtitle": "Appuntamenti e riunioni con lead e deal, giorno per giorno",
+    "today": "Oggi",
+    "week": "Settimana",
+    "day": "Giorno",
+    "new": "Nuovo appuntamento",
+    "sendReminders": "Invia promemoria",
+    "remindersSent": "Promemoria inviati",
+    "created": "Appuntamento creato",
+    "updated": "Appuntamento aggiornato",
+    "markedDone": "Appuntamento concluso",
+    "markedNoShow": "Segnato come mancata partecipazione",
+    "cancelled": "Appuntamento annullato",
+    "error": "Errore",
+    "requiredFields": "Titolo, inizio e fine sono obbligatori",
+    "newTitle": "Nuovo appuntamento",
+    "editTitle": "Modifica appuntamento",
+    "titleField": "Titolo",
+    "start": "Inizio",
+    "end": "Fine",
+    "meetingType": "Tipo",
+    "typeCall": "Telefonata",
+    "typeVideo": "Videochiamata",
+    "typeInPerson": "Di persona",
+    "location": "Luogo / link",
+    "assignedTo": "Referente",
+    "selectUser": "Seleziona utente",
+    "lead": "Lead",
+    "selectLead": "Nessun lead",
+    "reminder": "Promemoria (min prima)",
+    "description": "Descrizione",
+    "notes": "Note",
+    "complete": "Concludi",
+    "noShow": "No-show",
+    "cancelAction": "Annulla appuntamento",
+    "save": "Salva",
+    "create": "Crea",
+    "clickHint": "Clicca su una fascia vuota per creare un appuntamento",
+    "status": {
+      "scheduled": "Pianificato",
+      "completed": "Concluso",
+      "no_show": "No-show",
+      "cancelled": "Annullato"
+    }
   }
 }

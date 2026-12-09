@@ -73,7 +73,8 @@
     "prospects": "Prospects",
     "agent": "CRM Agent",
     "outbox": "Outbox",
-    "replies": "Replies"
+    "replies": "Replies",
+    "agenda": "Agenda"
   },
   "navbar": {
     "search": "Search...",
@@ -1041,5 +1042,51 @@
     "snippet": "Snippet",
     "noBody": "Body not available (subject only).",
     "sequenceNote": "The sender's sequence was stopped; opt-out and human handoff are automatic."
+  },
+  "agenda": {
+    "title": "Agenda",
+    "subtitle": "Appointments and meetings with leads and deals, day by day",
+    "today": "Today",
+    "week": "Week",
+    "day": "Day",
+    "new": "New appointment",
+    "sendReminders": "Send reminders",
+    "remindersSent": "Reminders sent",
+    "created": "Appointment created",
+    "updated": "Appointment updated",
+    "markedDone": "Appointment completed",
+    "markedNoShow": "Marked as no-show",
+    "cancelled": "Appointment cancelled",
+    "error": "Error",
+    "requiredFields": "Title, start and end are required",
+    "newTitle": "New appointment",
+    "editTitle": "Edit appointment",
+    "titleField": "Title",
+    "start": "Start",
+    "end": "End",
+    "meetingType": "Type",
+    "typeCall": "Call",
+    "typeVideo": "Video call",
+    "typeInPerson": "In person",
+    "location": "Location / link",
+    "assignedTo": "Owner",
+    "selectUser": "Select user",
+    "lead": "Lead",
+    "selectLead": "No lead",
+    "reminder": "Reminder (min before)",
+    "description": "Description",
+    "notes": "Notes",
+    "complete": "Complete",
+    "noShow": "No-show",
+    "cancelAction": "Cancel appointment",
+    "save": "Save",
+    "create": "Create",
+    "clickHint": "Click an empty slot to create an appointment",
+    "status": {
+      "scheduled": "Scheduled",
+      "completed": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    }
   }
 }

@@ -24,6 +24,8 @@ export function Navbar() {
     "/crm/leads": t("leads"),
     "/crm/pipeline": t("pipeline"),
     "/crm/tasks": t("tasks"),
+    "/crm/calendar": t("calendar"),
+    "/crm/agenda": t("agenda"),
     "/crm/reports": t("reports"),
     "/crm/analytics": t("analytics"),
     "/crm/emails": t("emails"),

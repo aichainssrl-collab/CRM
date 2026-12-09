@@ -19,12 +19,14 @@ const TYPE_STYLES: Record<string, string> = {
   task: "bg-info/15 text-info border-info/20",
   booking: "bg-success/15 text-success border-success/20",
   deal: "bg-warning/15 text-warning border-warning/20",
+  appointment: "bg-primary/15 text-primary border-primary/20",
 };
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   task: CheckSquare,
   booking: Video,
   deal: Briefcase,
+  appointment: CalendarIcon,
 };
 
 function getDaysInMonth(year: number, month: number) {

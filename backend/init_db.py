@@ -87,6 +87,16 @@ INDEXES = {
         [("classification", 1)],
         [("leadId", 1)],
     ],
+    "appointments": [
+        [("startTime", 1)],
+        [("leadId", 1)],
+        [("assignedTo", 1)],
+        [("status", 1)],
+    ],
+    "appointment_reminders": [
+        [("appointmentId", 1), ("bucket", 1)],
+        [("createdAt", -1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],

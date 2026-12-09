@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -21,7 +21,7 @@
 |---|---|
 | Backend | 30 moduli router, API sotto `/api/v1`, handler interni sotto `/tasks/handlers` |
 | Frontend | 21 sezioni CRM più la dashboard, in italiano e inglese; form pubblici |
-| CRM | Lead, deal, task, attività, calendario, prenotazioni, utenti |
+| CRM | Lead, deal, task, attività, calendario, appuntamenti (agenda), prenotazioni, utenti |
 | Commerciale | Prodotti, proposte e fatture (PDF), workflow, sequenze e template email |
 | Marketing | Contenuti, agente marketing, Meta Ads, Apollo (mock senza chiave), competitor |
 | Comunicazioni | Inbox WhatsApp (mock senza credenziali), notifiche. **Non esiste un'inbox email** |
@@ -173,6 +173,19 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - L'opt-out riconosciuto dal testo è conservativo: solo frasi esplicite ("non contattarmi", "unsubscribe"…), non generici "non sono interessato" (classificati come obiezione).
 - In produzione va attivato su Resend il webhook `email.received` sullo stesso endpoint `https://<backend>/api/v1/webhooks/resend`; il corpo si recupera via API quindi serve una `RESEND_API_KEY` valida. Con la chiave finta/mock il corpo non viene recuperato e la classificazione usa il solo oggetto.
 - UI in `frontend/app/[locale]/crm/email-replies/`: lista con filtri per classificazione, badge "da umano", dettaglio con estratto e link alla scheda lead. Manca un'unica inbox (email + WhatsApp).
+
+### ✅ Fatto: F16 gestione appuntamenti e agenda (2026-12-05)
+
+Funzione **fuori dalla roadmap lead generation** (F1–F15), richiesta come F16.
+
+| Funzione | Realizzazione |
+|---|---|
+| F16 | Entità `appointments` (titolo, descrizione, lead/deal, intervallo `startTime`–`endTime`, tipo `call/video/in_person`, luogo, partecipanti, referente `assignedTo`, `reminderMinutesBefore`, note). Stati: `scheduled` → `completed` / `no_show` / `cancelled` (transizioni ammesse solo da `scheduled`, altrimenti 409). API `/api/v1/appointments` — `GET` (intervallo `start`/`end` + filtri `assignedTo`/`status`/`leadId`), `POST`, `GET/PATCH /{id}`, `POST /{id}/cancel|complete` (`{noShow}`), più `POST /reminders/send` e `GET /reminders`. Ogni azione sul lead genera un'activity. Promemoria email (categoria **servizio**) al referente quando mancano `reminderMinutesBefore` minuti, anti-duplicato in `appointment_reminders` (bucket `upcoming`); il trigger è manuale o via scheduler (come per le sequenze, vedi P13). Il calendario mensile (`/api/v1/calendar/events` e `/upcoming`) include gli appuntamenti con `type: "appointment"`. UI in `frontend/app/[locale]/crm/agenda/`: vista **settimana/giorno** con griglia oraria 08–20, creazione cliccando una fascia vuota, dialog di modifica con azioni concludi / no-show / annulla, selettore lead e utenti, invio promemoria manuale. Test: `tests/test_appointments.py` (12), `frontend/test/hooks/useAppointments.test.tsx` (5), `frontend/test/components/AgendaPage.test.tsx` (4). |
+
+**Da sapere su F16:**
+- Il promemoria parte per ogni appuntamento `scheduled` il cui momento di preavviso è già trascorso e che inizia ancora in futuro; la ripianificazione (PATCH di `startTime`) non resetta l'anti-duplicato, quindi per un nuovo promemoria serve `force` o una riga nuova. Da valutare se serve il reset.
+- I datetime escono da MongoDB come naive (UTC): il frontend li tratta come orari locali del browser, come il resto del CRM. Nessuna gestione multi-fuso.
+- Collezioni: `appointments`, `appointment_reminders`. Indici in `init_db.py`.
 
 ### 🔴 Da risolvere prima di andare in produzione
 
