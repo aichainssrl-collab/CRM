@@ -187,6 +187,11 @@ async def gdpr_export(lead_id: str) -> dict:
             await _collect("whatsapp_messages", {"conversationId": conv["id"]})
         )
 
+    reply_query = {"$or": [{"leadId": lead_id}]}
+    if email:
+        reply_query = {"$or": [{"leadId": lead_id}, {"fromEmail": email}]}
+    email_replies = await _collect("email_replies", reply_query)
+
     return {
         "exported_at": utcnow().isoformat(),
         "lead": lead,
@@ -197,6 +202,7 @@ async def gdpr_export(lead_id: str) -> dict:
         "bookings": bookings,
         "email_enrollments": enrollments,
         "email_sends": email_sends,
+        "email_replies": email_replies,
         "whatsapp_conversations": whatsapp_conversations,
         "whatsapp_messages": whatsapp_messages,
         "gdpr_consents": consents,
@@ -260,6 +266,11 @@ async def gdpr_erase(lead_id: str, erased_by_uid: str) -> None:
     })
     await _update_many("deals", {"leadId": lead_id}, {"notes": None})
     await _update_many("email_sends", {"leadId": lead_id}, {"subject": ERASED})
+
+    reply_query = {"$or": [{"leadId": lead_id}, {"fromEmail": email}]} if email else {"leadId": lead_id}
+    await _update_many("email_replies", reply_query, {
+        "subject": ERASED, "textSnippet": ERASED, "fromEmail": None, "to": [],
+    })
 
     form_query = {"$or": [{"leadId": lead_id}, {"email": email}]} if email else {"leadId": lead_id}
     await _update_many("form_submissions", form_query, {

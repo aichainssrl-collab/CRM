@@ -81,6 +81,12 @@ INDEXES = {
         [("createdAt", -1)],
         [("enrollmentId", 1), ("stepIndex", 1)],
     ],
+    "email_replies": [
+        [("createdAt", -1)],
+        [("fromEmail", 1)],
+        [("classification", 1)],
+        [("leadId", 1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],

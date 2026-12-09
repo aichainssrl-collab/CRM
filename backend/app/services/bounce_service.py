@@ -154,26 +154,35 @@ async def handle_resend_event(payload: dict) -> dict:
     if isinstance(recipients, str):
         recipients = [recipients]
 
+    # Per le risposte in arrivo conta il mittente, non il nostro indirizzo.
+    log_email = data.get("from") if etype == "email.received" else (recipients[0] if recipients else None)
     await db["email_events"].insert_one({
         "_id": new_id(),
         "type": etype,
-        "email": normalize_email(recipients[0]) if recipients else None,
+        "email": normalize_email(log_email) if log_email else None,
         "emailId": data.get("email_id"),
         "bounceType": (data.get("bounce") or {}).get("type"),
         "createdAt": utcnow(),
     })
 
     handled = []
-    for raw_email in recipients:
-        email = normalize_email(raw_email)
-        if not email:
-            continue
-        if etype == "email.bounced":
-            await _handle_bounce(email, data)
-            handled.append(email)
-        elif etype == "email.complained":
-            await _handle_complaint(email, data)
-            handled.append(email)
+    if etype == "email.received":
+        # F15: una risposta in arrivo — classificata e gestita da reply_service.
+        from app.services import reply_service
+        result = await reply_service.handle_inbound(data)
+        if result.get("fromEmail"):
+            handled.append(result["fromEmail"])
+    else:
+        for raw_email in recipients:
+            email = normalize_email(raw_email)
+            if not email:
+                continue
+            if etype == "email.bounced":
+                await _handle_bounce(email, data)
+                handled.append(email)
+            elif etype == "email.complained":
+                await _handle_complaint(email, data)
+                handled.append(email)
 
     rate = await check_bounce_rate()
     return {
@@ -223,10 +232,11 @@ async def _handle_complaint(email: str, data: dict) -> None:
 
 # ── Helper ────────────────────────────────────────────────────────────────────
 
-async def _stop_enrollments(email: str, final: bool) -> None:
+async def _stop_enrollments(email: str, final: bool) -> list[dict]:
     """Ferma le iscrizioni attive dell'indirizzo: pausa, oppure opt-out definitivo."""
     target = "unsubscribed" if final else "paused"
     now = utcnow()
+    stopped: list[dict] = []
     async for seq in db["email_sequences"].find({"deletedAt": None}):
         enrollments = seq.get("enrollments") or []
         changed = False
@@ -238,10 +248,12 @@ async def _stop_enrollments(email: str, final: bool) -> None:
                 enr["completedAt"] = now if final else enr.get("completedAt")
                 enr["nextSendAt"] = None
                 changed = True
+                stopped.append({"sequenceId": seq["_id"], "enrollmentId": enr.get("id")})
         if changed:
             await db["email_sequences"].update_one(
                 {"_id": seq["_id"]}, {"$set": {"enrollments": enrollments}},
             )
+    return stopped
 
 
 async def _notify_admins(title: str, body: str, kind: str = "warning") -> None:
