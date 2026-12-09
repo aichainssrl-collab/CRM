@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ClipboardCheck } from "lucide-react";
 
 // P10: il testo mostrato deve essere identico a quello salvato.
-export const ASSESSMENT_CONSENT_TEXT =
+const ASSESSMENT_CONSENT_TEXT =
   "Acconsento al trattamento dei miei dati personali per ricevere il report di valutazione.";
 
 export default function AssessmentForm() {

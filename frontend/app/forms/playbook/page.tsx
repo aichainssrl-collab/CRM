@@ -9,7 +9,7 @@ import { CheckCircle } from "lucide-react";
 
 // P10: il testo mostrato nella casella di consenso DEVE essere identico a
 // quello salvato. Una sola costante per entrambi.
-export const PLAYBOOK_CONSENT_TEXT =
+const PLAYBOOK_CONSENT_TEXT =
   "Acconsento al trattamento dei miei dati personali in accordo con la Privacy Policy per ricevere comunicazioni di marketing e il materiale richiesto.";
 
 export default function PlaybookForm() {

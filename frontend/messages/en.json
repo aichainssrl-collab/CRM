@@ -71,7 +71,9 @@
     "inbox": "Inbox",
     "competitors": "Competitors",
     "prospects": "Prospects",
-    "agent": "CRM Agent"
+    "agent": "CRM Agent",
+    "outbox": "Outbox",
+    "replies": "Replies"
   },
   "navbar": {
     "search": "Search...",
@@ -977,5 +979,67 @@
     "selectLead": "Select lead",
     "selectLeadError": "Select a lead before saving the task.",
     "invalidDueDate": "Invalid due date."
+  },
+  "emailOutbox": {
+    "title": "Approval outbox",
+    "subtitle": "Review sequence emails one at a time before sending",
+    "status": {
+      "pending": "Pending",
+      "sent": "Sent",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "approve": "approve",
+    "edit": "edit",
+    "reject": "reject",
+    "navigate": "navigate",
+    "empty": "No emails in queue",
+    "emptyHint": "Sequence emails that require approval appear here.",
+    "subject": "Subject",
+    "bodyHtml": "Body (HTML)",
+    "to": "To",
+    "created": "created",
+    "save": "Save",
+    "cancel": "Cancel",
+    "approved": "Email approved and sent",
+    "rejected": "Email rejected, step skipped",
+    "saved": "Changes saved",
+    "error": "Error",
+    "leadContext": "Lead context",
+    "company": "Company",
+    "source": "Source",
+    "enrichmentSource": "Enrichment",
+    "emailStatus": "Email status",
+    "score": "Score",
+    "painPoints": "Pain points",
+    "timeline": "Timeline",
+    "step": "Step",
+    "queue": "Queue",
+    "chokeNote": "Sending goes through the F1/F2/F4 checks (opt-out, bounces, pre-send)."
+  },
+  "emailReplies": {
+    "title": "Email replies",
+    "subtitle": "Incoming replies, classified automatically. Sequences stop on arrival.",
+    "count": "{count, plural, one {# reply} other {# replies}}",
+    "class": {
+      "all": "All",
+      "interested": "Interested",
+      "objection": "Objection",
+      "not_now": "Not now",
+      "opt_out": "Opt-out",
+      "out_of_office": "Out of office",
+      "bounce": "Bounce",
+      "other": "Other"
+    },
+    "empty": "No replies",
+    "emptyHint": "Replies to marketing emails appear here as soon as they arrive.",
+    "needsHuman": "Needs human",
+    "noSubject": "(no subject)",
+    "unknownSender": "Unknown sender",
+    "from": "From",
+    "openLead": "Open lead record",
+    "snippet": "Snippet",
+    "noBody": "Body not available (subject only).",
+    "sequenceNote": "The sender's sequence was stopped; opt-out and human handoff are automatic."
   }
 }

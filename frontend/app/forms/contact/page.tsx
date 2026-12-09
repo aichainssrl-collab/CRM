@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CheckCircle } from "lucide-react";
 
 // P10: il testo mostrato deve essere identico a quello salvato.
-export const CONTACT_CONSENT_TEXT =
+const CONTACT_CONSENT_TEXT =
   "Acconsento al trattamento dei miei dati personali per gestire la mia richiesta di contatto.";
 
 export default function ContactForm() {

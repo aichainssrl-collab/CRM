@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CalendarCheck } from "lucide-react";
 
 // P10: il testo mostrato deve essere identico a quello salvato.
-export const BOOKING_CONSENT_TEXT =
+const BOOKING_CONSENT_TEXT =
   "Acconsento al trattamento dei miei dati personali per gestire la prenotazione.";
 
 export default function BookingForm() {

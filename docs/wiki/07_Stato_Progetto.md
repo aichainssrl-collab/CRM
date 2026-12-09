@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione, backend) e F15 (gestione risposte, backend) implementate — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -49,8 +49,8 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale; F
 | F11 Skill di vendita | 🟡 | Esiste il sistema di skill modificabili; mancano le quattro skill previste |
 | F12 Umanizzatore italiano | ❌ | — |
 | F13 LinkedIn senza automazione | ❌ | Manca il flusso previsto (bozze manuali). Lo scraping di LinkedIn è stato rimosso (P7 risolto) |
-| F14 Outbox | 🟡 | Outbox per le sequenze: ogni step va approvato una email alla volta (`GET /api/v1/outbox`, `PATCH /{id}`, `POST /{id}/approve|reject`) con contesto del lead; `requiresApproval` di default `true`, solo l'admin può passare all'invio automatico per sequenza. Le decisioni finiscono nell'audit log. Mancano la pagina di revisione con i tasti rapidi (A/E/R, J/K) e il collegamento alle approvazioni dell'agente |
-| F15 Gestione risposte | 🟡 | Webhook Resend `email.received` (stessa firma Svix di F2, fail closed): la risposta viene classificata in modo deterministico (interessato / obiezione / non ora / opt-out / fuori ufficio / rimbalzo / altro), registrata in `email_replies` e ferma subito le sequenze del mittente (le auto-reply "fuori ufficio" e i rimbalzi mettono solo in pausa). Opt-out nel testo → suppression globale (F1) + notifica admin. Richiesta di prezzo/contratto → task + notifica al team (passaggio a umano). Le email in outbox in attesa di approvazione per quel contatto vengono annullate. API `GET /api/v1/email-replies`. Mancano la UI di inbox/revisione e il collegamento a WhatsApp nello stesso flusso |
+| F14 Outbox | ✅ | Outbox per le sequenze: ogni step va approvato una email alla volta con contesto del lead; `requiresApproval` di default `true`, solo l'admin può passare all'invio automatico per sequenza. API `/api/v1/outbox` + pagina `crm/outbox` con revisione una-alla-volta, pannello contesto e tasti rapidi (A approva, E modifica, R rifiuta, J/K naviga). Le decisioni finiscono nell'audit log |
+| F15 Gestione risposte | ✅ | Webhook Resend `email.received` (stessa firma Svix di F2, fail closed): la risposta viene classificata in modo deterministico (interessato / obiezione / non ora / opt-out / fuori ufficio / rimbalzo / altro), registrata in `email_replies` e ferma subito le sequenze del mittente (le auto-reply "fuori ufficio" e i rimbalzi mettono solo in pausa). Opt-out nel testo → suppression globale (F1) + notifica admin. Richiesta di prezzo/contratto → task + notifica al team (passaggio a umano). Le email in outbox in attesa di approvazione per quel contatto vengono annullate. API `GET /api/v1/email-replies` + pagina `crm/email-replies` (lista con filtri per classificazione, dettaglio, link al lead). Manca un'unica inbox email + WhatsApp |
 
 **Vincoli tecnici:**
 - `LeadBase.email` è obbligatorio. Prima di F7 va deciso come salvare le aziende trovate senza email (entità separata o email facoltativa). Non usare email finte.
@@ -158,7 +158,8 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 **Da sapere su F14:**
 - L'invio approvato registra l'invio in `email_sends` e avanza l'iscrizione come l'invio diretto; se `send_email_ex` fallisce (es. blocco F4 dopo una modifica) la email torna `pending`.
-- Mancano la UI di revisione (tasti rapidi A/E/R, J/K) e il collegamento unificato con le approvazioni dell'agente (P8).
+- UI in `frontend/app/[locale]/crm/outbox/`: revisione una-alla-volta con contesto del lead accanto, anteprima in iframe sandboxed, tasti rapidi A/E/R/J/K (disattivati durante la modifica del testo). Test in `frontend/test/components/OutboxPage.test.tsx`.
+- Resta aperto un eventuale allineamento con le approvazioni dell'agente (P8) in un'unica vista.
 
 ### ✅ Fatto: F15 gestione risposte (backend)
 
@@ -171,7 +172,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - Un'iscrizione fermata da una risposta resta `unsubscribed` per quella sequenza (come per P3): la ripresa è solo umana (opt-out globale escluso, che vale per tutti i canali marketing).
 - L'opt-out riconosciuto dal testo è conservativo: solo frasi esplicite ("non contattarmi", "unsubscribe"…), non generici "non sono interessato" (classificati come obiezione).
 - In produzione va attivato su Resend il webhook `email.received` sullo stesso endpoint `https://<backend>/api/v1/webhooks/resend`; il corpo si recupera via API quindi serve una `RESEND_API_KEY` valida. Con la chiave finta/mock il corpo non viene recuperato e la classificazione usa il solo oggetto.
-- Mancano la UI di revisione delle risposte e un'unica inbox (email + WhatsApp).
+- UI in `frontend/app/[locale]/crm/email-replies/`: lista con filtri per classificazione, badge "da umano", dettaglio con estratto e link alla scheda lead. Manca un'unica inbox (email + WhatsApp).
 
 ### 🔴 Da risolvere prima di andare in produzione
 
@@ -204,10 +205,10 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10, F2, F4 e F15~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare le UI di outbox (F14) e risposte (F15).
+3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10, F2, F4, F14 e F15~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi).
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
-6. **Prima di qualsiasi campagna consentita:** ~~F2, F4, outbox minima (F14 — backend), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15 — backend)~~, UI di revisione outbox e risposte.
+6. **Prima di qualsiasi campagna consentita:** ~~F2, F4, outbox con approvazione (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15)~~ ✅ fatti (backend + UI).
 
 ## 6. Documenti da non usare come stato attuale
 

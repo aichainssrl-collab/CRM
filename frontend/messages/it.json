@@ -71,7 +71,9 @@
     "inbox": "Inbox",
     "competitors": "Competitor",
     "prospects": "Prospect",
-    "agent": "Agente CRM"
+    "agent": "Agente CRM",
+    "outbox": "Outbox",
+    "replies": "Risposte"
   },
   "navbar": {
     "search": "Cerca...",
@@ -977,5 +979,67 @@
     "selectLead": "Seleziona lead",
     "selectLeadError": "Seleziona un lead prima di salvare il task.",
     "invalidDueDate": "Data di scadenza non valida."
+  },
+  "emailOutbox": {
+    "title": "Outbox approvazioni",
+    "subtitle": "Rivedi le email delle sequenze una alla volta prima dell'invio",
+    "status": {
+      "pending": "In attesa",
+      "sent": "Inviate",
+      "rejected": "Rifiutate",
+      "cancelled": "Annullate"
+    },
+    "approve": "approva",
+    "edit": "modifica",
+    "reject": "rifiuta",
+    "navigate": "naviga",
+    "empty": "Nessuna email in coda",
+    "emptyHint": "Le email delle sequenze con approvazione obbligatoria compaiono qui.",
+    "subject": "Oggetto",
+    "bodyHtml": "Corpo (HTML)",
+    "to": "A",
+    "created": "creata il",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "approved": "Email approvata e inviata",
+    "rejected": "Email rifiutata, step saltato",
+    "saved": "Modifiche salvate",
+    "error": "Errore",
+    "leadContext": "Contesto lead",
+    "company": "Azienda",
+    "source": "Fonte",
+    "enrichmentSource": "Arricchimento",
+    "emailStatus": "Stato email",
+    "score": "Punteggio",
+    "painPoints": "Pain point",
+    "timeline": "Timeline",
+    "step": "Step",
+    "queue": "In coda",
+    "chokeNote": "All'invio passa il controllo F1/F2/F4 (opt-out, rimbalzi, pre-invio)."
+  },
+  "emailReplies": {
+    "title": "Risposte email",
+    "subtitle": "Risposte ricevute, classificate automaticamente. Le sequenze si fermano all'arrivo.",
+    "count": "{count, plural, one {# risposta} other {# risposte}}",
+    "class": {
+      "all": "Tutte",
+      "interested": "Interessato",
+      "objection": "Obiezione",
+      "not_now": "Non ora",
+      "opt_out": "Opt-out",
+      "out_of_office": "Fuori ufficio",
+      "bounce": "Rimbalzo",
+      "other": "Altro"
+    },
+    "empty": "Nessuna risposta",
+    "emptyHint": "Le risposte alle email marketing compaiono qui appena arrivano.",
+    "needsHuman": "Da umano",
+    "noSubject": "(senza oggetto)",
+    "unknownSender": "Mittente sconosciuto",
+    "from": "Da",
+    "openLead": "Apri la scheda lead",
+    "snippet": "Estratto",
+    "noBody": "Corpo non disponibile (solo oggetto).",
+    "sequenceNote": "La sequenza del mittente è stata fermata; opt-out e passaggio a umano sono automatici."
   }
 }
