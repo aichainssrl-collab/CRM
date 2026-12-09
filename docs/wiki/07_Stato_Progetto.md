@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami) e F4 (controllo pre-invio) implementate — vedi sezione 3.
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio) e F14 (outbox con approvazione, backend) implementate — vedi sezione 3.
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -49,7 +49,7 @@ La roadmap [[06_Lead_Generation_Roadmap]] è una **proposta**. F1 è parziale; F
 | F11 Skill di vendita | 🟡 | Esiste il sistema di skill modificabili; mancano le quattro skill previste |
 | F12 Umanizzatore italiano | ❌ | — |
 | F13 LinkedIn senza automazione | ❌ | Manca il flusso previsto (bozze manuali). Lo scraping di LinkedIn è stato rimosso (P7 risolto) |
-| F14 Outbox | 🟡 | Esistono le approvazioni dell'agente, non collegate alle sequenze |
+| F14 Outbox | 🟡 | Outbox per le sequenze: ogni step va approvato una email alla volta (`GET /api/v1/outbox`, `PATCH /{id}`, `POST /{id}/approve|reject`) con contesto del lead; `requiresApproval` di default `true`, solo l'admin può passare all'invio automatico per sequenza. Le decisioni finiscono nell'audit log. Mancano la pagina di revisione con i tasti rapidi (A/E/R, J/K) e il collegamento alle approvazioni dell'agente |
 | F15 Gestione risposte | ❌ | Le risposte email non vengono lette e non fermano le sequenze. Solo WhatsApp riceve messaggi |
 
 **Vincoli tecnici:**
@@ -150,6 +150,16 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - Adattamenti rispetto alla checklist Harvey (documentati nella roadmap): "corpo in HTML" → solo contenuto nascosto (le email del prodotto sono HTML); limite link 3 invece di 1; "indirizzo non `verified`" rinviato a F3.
 - Un'email bloccata da F4 fallisce l'invio: nelle sequenze il meccanismo di retry (P4) riprova 3 volte e poi mette in pausa l'iscrizione.
 
+### ✅ Fatto: F14 outbox con approvazione (backend)
+
+| Funzione | Realizzazione |
+|---|---|
+| F14 | Gli step delle sequenze con `requiresApproval` (default **true**) finiscono in `email_outbox` invece di essere inviati: revisione una email alla volta con contesto del lead (azienda, fonte, verifica, segnali). API `/api/v1/outbox` — `GET` (lista per stato), `PATCH /{id}` (modifica), `POST /{id}/approve` (invia dal choke point marketing: F1/F2/F4) e `POST /{id}/reject` (salta lo step, la sequenza continua). Ogni decisione va in audit log. Il passaggio all'invio automatico (`requiresApproval=false`) è riservato all'admin per singola sequenza. Code idempotente per iscrizione+step. Test in `tests/test_email_outbox.py`. |
+
+**Da sapere su F14:**
+- L'invio approvato registra l'invio in `email_sends` e avanza l'iscrizione come l'invio diretto; se `send_email_ex` fallisce (es. blocco F4 dopo una modifica) la email torna `pending`.
+- Mancano la UI di revisione (tasti rapidi A/E/R, J/K) e il collegamento unificato con le approvazioni dell'agente (P8).
+
 ### 🔴 Da risolvere prima di andare in produzione
 
 *Nessuno al momento.* (P5, P6 e P7 risolti — vedi sezioni precedenti.)
@@ -181,10 +191,10 @@ Proposta, non ancora approvata:
 
 1. ~~**Sequenze affidabili:** P1–P4~~ ✅ fatto. Prima di usare dati esistenti, controllare le vecchie iscrizioni (sezione 3).
 2. ~~**F1:** lista "non contattare" controllata prima di ogni invio marketing, con conservazione minima dopo la cancellazione GDPR (P9)~~ ✅ fatto (manca il riconoscimento dell'opt-out nelle risposte, vedi F15).
-3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10, F2 e F4~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare F14/F15.
+3. **Sicurezza e conformità:** ~~P5, P6, P7, P8, P10, F2 e F4~~ ✅ fatti. Prima di campagne marketing: usare solo consensi con testo coerente (P10 risolto per i nuovi) e completare la UI dell'outbox (F14) e F15.
 4. **Decisione legale e commerciale:** scegliere come acquisire contatti con un consenso valido (per esempio form, eventi o contenuti). Poi rivedere F3, F5, F6 e i KPI.
 5. **F7–F10:** partire dalla ricerca di aziende, limitando i dati personali e senza collegarla agli invii.
-6. **Prima di qualsiasi campagna consentita:** ~~F2, F4~~, outbox minima (F14), blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
+6. **Prima di qualsiasi campagna consentita:** ~~F2, F4, outbox minima (F14 — backend)~~, UI di revisione outbox, blocco della sequenza alla risposta e riconoscimento degli opt-out (F15).
 
 ## 6. Documenti da non usare come stato attuale
 

@@ -66,6 +66,8 @@ async def _seed(mongo, *, active=True, enrollments=(), delays=(0, 3), lead=None)
         "_id": SEQ_ID,
         "name": "Test",
         "isActive": active,
+        # F14: questi test coprono il recapito (P1-P4), quindi invio diretto
+        "requiresApproval": False,
         "steps": [
             {"subject": f"Step {i}", "bodyHtml": "<p>{firstName} {company}</p>", "delayDays": d}
             for i, d in enumerate(delays)

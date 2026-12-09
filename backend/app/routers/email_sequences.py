@@ -27,6 +27,8 @@ class SequenceUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     steps: Optional[list[SequenceStep]] = None
+    # F14: passare all'invio automatico è una scelta esplicita dell'admin
+    requiresApproval: Optional[bool] = None
 
 
 class EnrollRequest(BaseModel):
@@ -85,6 +87,9 @@ async def update_sequence(
     user: UserRecord = Depends(require_sales),
 ):
     data = {k: v for k, v in body.model_dump().items() if v is not None}
+    # F14: solo l'admin può passare all'invio automatico (requiresApproval=False)
+    if "requiresApproval" in data and data["requiresApproval"] is False and user.role != "admin":
+        raise HTTPException(403, "Solo l'admin può disattivare l'approvazione obbligatoria")
     result = await svc.update_sequence(seq_id, data)
     if not result:
         raise HTTPException(status_code=404, detail="Sequenza non trovata")

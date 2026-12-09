@@ -76,6 +76,11 @@ INDEXES = {
         [("createdAt", -1)],
         [("email", 1)],
     ],
+    "email_outbox": [
+        [("status", 1)],
+        [("createdAt", -1)],
+        [("enrollmentId", 1), ("stepIndex", 1)],
+    ],
     "reports": [
         [("createdAt", -1)],
         [("deletedAt", 1)],

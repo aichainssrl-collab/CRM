@@ -245,7 +245,7 @@ Tutti gli endpoint passano da `require_sales` (o `require_admin` dove indicato).
 
 1. **Dominio di invio:** quale nome? (es. `aichain-mail.it`) Chi gestisce i DNS?
 2. **Verifica email:** VM dedicata con porta 25 (circa 5–10 €/mese, stima) o rinunciamo alla verifica SMTP e usiamo solo il controllo MX + pattern?
-3. **Approvazioni:** chi approva l'outbox? Solo admin o anche i commerciali?
+3. ~~**Approvazioni:** chi approva l'outbox? Solo admin o anche i commerciali?~~ **Risposta (2026-12-05):** i commerciali (`require_sales`) approvano, modificano e rifiutano le singole email; solo l'admin può disattivare l'approvazione obbligatoria per una sequenza.
 4. **Volumi:** quanti invii a freddo al giorno a regime? (consigliato: max 50 per casella, più caselle)
 5. ~~**Gestione risposte:** cosa fa oggi il CRM quando un lead risponde a una sequenza?~~ **Risposta (2026-12-01):** nulla. Le risposte email non vengono lette e la sequenza non si ferma.
 6. **Segmenti prioritari:** da quale target partiamo nel pilota? Consiglio: commercialisti in 1–2 province, il segmento più omogeneo e con siti più completi. Per ora vale solo per ricerca e qualifica, non per gli invii.

@@ -20,7 +20,7 @@ from app.routers import (
     analytics, reports, email_sequences, notifications, export, admin, calendar,
     products, proposals, workflows, invoices, content, email_templates,
     whatsapp, competitors, apollo, crm_agent, suppression, public_unsubscribe,
-    bounces,
+    bounces, email_outbox,
 )
 from app.tasks import handlers
 from app.services.db_service import db as mongo_db
@@ -77,6 +77,7 @@ app.include_router(marketing_agent.router, prefix="/api/v1/marketing", tags=["ma
 app.include_router(analytics.router,    prefix="/api/v1/analytics",  tags=["analytics"])
 app.include_router(reports.router,      prefix="/api/v1/reports",    tags=["reports"])
 app.include_router(email_sequences.router, prefix="/api/v1/email-sequences", tags=["email-sequences"])
+app.include_router(email_outbox.router, prefix="/api/v1/outbox", tags=["outbox"])
 app.include_router(notifications.router,  prefix="/api/v1/notifications",  tags=["notifications"])
 app.include_router(export.router,        prefix="/api/v1/export",       tags=["export"])
 app.include_router(admin.router,        prefix="/api/v1/admin",        tags=["admin"])

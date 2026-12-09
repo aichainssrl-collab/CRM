@@ -82,6 +82,8 @@ async def create_sequence(data: dict, created_by: str) -> dict:
         "description": data.get("description", ""),
         "steps": data.get("steps", []),
         "isActive": False,
+        # F14: l'invio diretto è una scelta esplicita; di default serve l'approvazione
+        "requiresApproval": data.get("requiresApproval", True),
         "enrollments": [],
         "createdBy": created_by,
         "createdAt": now,
@@ -243,6 +245,12 @@ async def _deliver_step(seq_id: str, enrollment_id: str, step_index: int) -> str
     })
     if already_sent:
         return "done"
+
+    # F14: outbox con approvazione — l'invio diretto è solo per esplicita scelta
+    if seq.get("requiresApproval", True):
+        from app.services import email_outbox_service as outbox_service
+        await outbox_service.queue_step(seq, enrollment, lead, step_index)
+        return "queued"
 
     if await _send_step(lead, seq, enrollment_id, step_index):
         return "sent"
