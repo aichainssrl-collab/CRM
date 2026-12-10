@@ -20,7 +20,7 @@
 | Area | Stato |
 |---|---|
 | Backend | 30 moduli router, API sotto `/api/v1`, handler interni sotto `/tasks/handlers` |
-| Frontend | 21 sezioni CRM più la dashboard, in italiano e inglese; form pubblici |
+| Frontend | 21 sezioni CRM più la dashboard, in italiano e inglese; form pubblici. La pagina report (`crm/reports`) ha KPI, grafici, generazione selettiva (funnel/velocity/performance/forecast/narrativa), invio email e **vista dettaglio** dei report salvati |
 | CRM | Lead, deal, task, attività, calendario, appuntamenti (agenda), prenotazioni, utenti |
 | Commerciale | Prodotti, proposte e fatture (PDF), workflow, sequenze e template email |
 | Marketing | Contenuti, agente marketing, Meta Ads, Apollo (mock senza chiave), competitor |

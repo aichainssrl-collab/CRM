@@ -33,13 +33,13 @@ import { useDashboardMetrics } from "@/hooks/useDashboard";
 import { useLeads } from "@/hooks/useLeads";
 import { useDeals } from "@/hooks/useDeals";
 import {
-  useReports, useGenerateReport, useDeleteReport, useSendReport,
+  useReports, useReport, useGenerateReport, useDeleteReport, useSendReport,
   type ReportSummary,
 } from "@/hooks/useReports";
 import {
   Users, Briefcase, Target, UserPlus, BarChart3,
   FileText, Download, Mail, MoreHorizontal, Trash2,
-  Plus, Clock, Loader2, CheckCircle2, Send,
+  Plus, Clock, Loader2, CheckCircle2, Send, Eye,
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/crm/KpiCard";
@@ -132,6 +132,7 @@ export default function ReportsPage() {
   const generateReport = useGenerateReport();
   const deleteReport = useDeleteReport();
   const sendReport = useSendReport();
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   // Generate dialog state
   const [genOpen, setGenOpen] = useState(false);
@@ -241,8 +242,8 @@ export default function ReportsPage() {
         <div className="flex items-center gap-3">
           <Tabs value={tab} onValueChange={(v) => v && setTab(v as "charts" | "history")}>
             <TabsList>
-              <TabsTrigger value="charts">Grafici</TabsTrigger>
-              <TabsTrigger value="history">Report Salvati</TabsTrigger>
+              <TabsTrigger value="charts">{t("tabCharts")}</TabsTrigger>
+              <TabsTrigger value="history">{t("tabHistory")}</TabsTrigger>
             </TabsList>
           </Tabs>
           <Button size="sm" className="gap-1.5" onClick={() => setGenOpen(true)}>
@@ -252,7 +253,7 @@ export default function ReportsPage() {
           <Dialog open={genOpen} onOpenChange={setGenOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Genera Report</DialogTitle>
+                <DialogTitle>{t("generateTitle")}</DialogTitle>
                 <DialogDescription>
                   Crea uno snapshot completo delle analytics del tuo CRM
                 </DialogDescription>
@@ -420,8 +421,8 @@ export default function ReportsPage() {
       {tab === "history" && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Report Generati</CardTitle>
-            <CardDescription>Snapshot salvati delle analytics CRM</CardDescription>
+            <CardTitle className="text-base">{t("historyTitle")}</CardTitle>
+            <CardDescription>{t("historyDesc")}</CardDescription>
           </CardHeader>
           <CardContent>
             {reportsLoading ? (
@@ -431,10 +432,10 @@ export default function ReportsPage() {
             ) : !reportsList?.length ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
                 <FileText className="h-10 w-10 text-muted-foreground/30" />
-                <p className="text-sm">Nessun report generato ancora.</p>
+                <p className="text-sm">{t("noReports")}</p>
                 <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
                   <Plus className="h-3.5 w-3.5 mr-1" />
-                  Genera il primo report
+                  {t("generateFirst")}
                 </Button>
               </div>
             ) : (
@@ -443,6 +444,8 @@ export default function ReportsPage() {
                   <ReportRow
                     key={report.id}
                     report={report}
+                    t={t}
+                    onView={() => setDetailId(report.id)}
                     onDelete={() => deleteReport.mutate(report.id)}
                     onEmail={() => { setEmailReportId(report.id); setEmailOpen(true); }}
                   />
@@ -457,17 +460,17 @@ export default function ReportsPage() {
       <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Invia Report via Email</DialogTitle>
-            <DialogDescription>Il report verrà inviato con i KPI e le sezioni incluse</DialogDescription>
+            <DialogTitle>{t("emailTitle")}</DialogTitle>
+            <DialogDescription>{t("emailDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Destinatario</Label>
+              <Label>{t("recipient")}</Label>
               <Input type="email" value={emailTo} onChange={(e) => setEmailTo(e.target.value)} placeholder="email@esempio.it" />
             </div>
             <div className="space-y-2">
-              <Label>Messaggio (opzionale)</Label>
-              <Input value={emailMsg} onChange={(e) => setEmailMsg(e.target.value)} placeholder="Messaggio da includere nell'email..." />
+              <Label>{t("emailMessage")}</Label>
+              <Input value={emailMsg} onChange={(e) => setEmailMsg(e.target.value)} placeholder={t("emailMessagePlaceholder")} />
             </div>
           </div>
           <DialogFooter>
@@ -479,13 +482,17 @@ export default function ReportsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ReportDetailDialog reportId={detailId} onClose={() => setDetailId(null)} t={t} />
     </div>
   );
 }
 
 // ── Report Row Component ──────────────────────────────────────
-function ReportRow({ report, onDelete, onEmail }: {
+function ReportRow({ report, t, onView, onDelete, onEmail }: {
   report: ReportSummary;
+  t: ReturnType<typeof useTranslations>;
+  onView: () => void;
   onDelete: () => void;
   onEmail: () => void;
 }) {
@@ -507,9 +514,12 @@ function ReportRow({ report, onDelete, onEmail }: {
             {formatDate(report.createdAt)}
           </span>
           <Badge variant="secondary" className="text-[10px]">{report.timeRange}</Badge>
-          <span className="text-xs text-muted-foreground">di {report.generatedByName}</span>
+          <span className="text-xs text-muted-foreground">{report.generatedByName}</span>
         </div>
       </div>
+      <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={onView}>
+        <Eye className="h-3.5 w-3.5" /> {t("view")}
+      </Button>
       <div className="flex items-center gap-1 shrink-0">
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEmail} title="Invia email">
           <Mail className="h-4 w-4 text-muted-foreground" />
@@ -541,5 +551,215 @@ function ReportRow({ report, onDelete, onEmail }: {
         </DropdownMenu>
       </div>
     </div>
+  );
+}
+
+
+// ══ Report Detail Dialog ══
+function ReportDetailDialog({ reportId, onClose, t }: {
+  reportId: string | null;
+  onClose: () => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const { data: report, isLoading } = useReport(reportId);
+  const d = report?.data;
+  const funnel = d?.funnel ?? [];
+  const funnelMax = Math.max(1, ...funnel.map((f) => f.count));
+  const perf = d?.performance ?? [];
+  const forecast = d?.forecast ?? [];
+  const narrative = d?.narrative;
+
+  return (
+    <Dialog open={!!reportId} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{report?.title ?? t("view")}</DialogTitle>
+          <DialogDescription>
+            {report ? `${report.timeRange} · ${report.generatedByName} · ${formatDate(report.createdAt)}` : ""}
+          </DialogDescription>
+        </DialogHeader>
+        {isLoading ? (
+          <Skeleton className="h-64 w-full" />
+        ) : !d ? (
+          <p className="text-sm text-muted-foreground py-8 text-center">{t("noData")}</p>
+        ) : (
+          <div className="space-y-6">
+            {/* KPI */}
+            <div>
+              <p className="text-sm font-medium mb-2">{t("detailKpis")}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { label: t("totalLeads"), value: d.kpis.totalLeads },
+                  { label: t("newLeads"), value: d.kpis.newLeads },
+                  { label: t("activeDeals"), value: d.kpis.activeDeals },
+                  { label: t("conversionRate"), value: `${d.kpis.conversionRate}%` },
+                  { label: t("wonDeals"), value: d.kpis.wonDeals },
+                  { label: t("pipelineValue"), value: d.kpis.pipelineValue.toLocaleString("it-IT") },
+                  { label: t("revenue"), value: d.kpis.revenue.toLocaleString("it-IT") },
+                ].map((k) => (
+                  <div key={k.label} className="rounded-lg border px-3 py-2">
+                    <p className="text-[10px] text-muted-foreground">{k.label}</p>
+                    <p className="text-sm font-bold">{k.value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Funnel */}
+            {funnel.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">{t("sectionFunnel")}</p>
+                <div className="space-y-1.5">
+                  {funnel.map((f) => (
+                    <div key={f.stage} className="flex items-center gap-2 text-xs">
+                      <span className="w-28 truncate text-muted-foreground">{f.stage}</span>
+                      <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
+                        <div className="h-full bg-primary/70" style={{ width: `${(f.count / funnelMax) * 100}%` }} />
+                      </div>
+                      <span className="w-10 text-right tabular-nums">{f.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Velocity */}
+            {d.velocity && d.velocity.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">{t("sectionVelocity")}</p>
+                <div className="space-y-1">
+                  {d.velocity.map((v) => (
+                    <div key={v.stage} className="flex items-center justify-between rounded-md border px-3 py-1.5 text-xs">
+                      <span>{v.stage}</span>
+                      <span className="text-muted-foreground">{v.avgDays} {t("days")} · {v.count} {t("colCount")}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Performance */}
+            {perf.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">{t("sectionPerformance")}</p>
+                <div className="rounded-lg border overflow-hidden">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="px-3 py-2 text-left">{t("colUser")}</th>
+                        <th className="px-3 py-2 text-right">{t("colLeads")}</th>
+                        <th className="px-3 py-2 text-right">{t("colWon")}</th>
+                        <th className="px-3 py-2 text-right">{t("colRevenue")}</th>
+                        <th className="px-3 py-2 text-right">{t("colWinRate")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {perf.map((u) => (
+                        <tr key={u.userId} className="border-t">
+                          <td className="px-3 py-1.5">{u.userName}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{u.leads}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{u.dealsWon}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{u.revenue.toLocaleString("it-IT")}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{u.winRate}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Forecast */}
+            {forecast.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">{t("sectionForecast")}</p>
+                <div className="rounded-lg border overflow-hidden">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="px-3 py-2 text-left">{t("colStage")}</th>
+                        <th className="px-3 py-2 text-right">{t("colValue")}</th>
+                        <th className="px-3 py-2 text-right">{t("colWeighted")}</th>
+                        <th className="px-3 py-2 text-right">{t("colCount")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {forecast.map((f) => (
+                        <tr key={f.stage} className="border-t">
+                          <td className="px-3 py-1.5">{f.stage}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{f.totalValue.toLocaleString("it-IT")}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{f.weightedValue.toLocaleString("it-IT")}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{f.count}</td>
+                        </tr>
+                      ))}
+                      {d.forecastTotal && (
+                        <tr className="border-t bg-muted/30 font-medium">
+                          <td className="px-3 py-1.5">{t("forecastTotals")}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{d.forecastTotal.pipeline.toLocaleString("it-IT")}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">{d.forecastTotal.weighted.toLocaleString("it-IT")}</td>
+                          <td />
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Narrative */}
+            {narrative && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <p className="text-sm font-medium">{t("sectionNarrative")}</p>
+                  <Badge variant="outline" className="text-[10px]">
+                    {narrative.source === "llm" ? t("narrLlm") : t("narrFallback")}
+                  </Badge>
+                </div>
+                <p className="text-sm whitespace-pre-wrap">{narrative.narrative}</p>
+                {narrative.highlights.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-medium mb-1">{t("narrHighlights")}</p>
+                    <ul className="space-y-1">
+                      {narrative.highlights.map((h, i) => (
+                        <li key={i} className="text-xs flex gap-2">
+                          <span className="text-success">●</span> {h}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {narrative.risks.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-medium mb-1">{t("narrRisks")}</p>
+                    <ul className="space-y-1">
+                      {narrative.risks.map((r, i) => (
+                        <li key={i} className="text-xs flex gap-2">
+                          <span className="text-destructive">●</span> {r}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {narrative.actions.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-medium mb-1">{t("narrActions")}</p>
+                    <ul className="space-y-1">
+                      {narrative.actions.map((a, i) => (
+                        <li key={i} className="text-xs flex gap-2">
+                          <span className="text-primary">●</span> {a}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{t("close")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
