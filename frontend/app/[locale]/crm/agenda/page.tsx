@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import { useLeads } from "@/hooks/useLeads";
 import { useUsers } from "@/hooks/useUsers";
 import {
   ChevronLeft, ChevronRight, CalendarDays, Plus, Clock,
-  Check, X, Video, Phone, MapPin, Loader2,
+  Check, X, Video, Phone, MapPin, Loader2, CalendarClock,
 } from "lucide-react";
 
 const DAY_START = 8;
@@ -92,13 +92,27 @@ export default function AgendaPage() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [ownerFilter, setOwnerFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropKey, setDropKey] = useState<string | null>(null);
 
   const rangeStart = view === "week" ? mondayOf(anchor) : startOfDay(anchor);
   const rangeEnd = view === "week" ? addDays(rangeStart, 7) : addDays(rangeStart, 1);
 
-  const startIso = rangeStart.toISOString();
-  const endIso = rangeEnd.toISOString();
-  const { data, isLoading } = useAppointments(startIso, endIso);
+  const filters = {
+    assignedTo: ownerFilter !== "all" ? ownerFilter : undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+  };
+  const { data, isLoading } = useAppointments(rangeStart.toISOString(), rangeEnd.toISOString(), filters);
+
+  const nowIso = new Date().toISOString();
+  const soonIso = addDays(new Date(), 7).toISOString();
+  const { data: upcomingData, isLoading: upcomingLoading } = useAppointments(nowIso, soonIso, {
+    status: "scheduled",
+    assignedTo: filters.assignedTo,
+  });
+
   const { data: leads } = useLeads();
   const { data: users } = useUsers();
 
@@ -109,6 +123,7 @@ export default function AgendaPage() {
   const sendReminders = useSendAppointmentReminders();
 
   const items = useMemo(() => data?.items ?? [], [data]);
+  const upcoming = useMemo(() => (upcomingData?.items ?? []).slice(0, 8), [upcomingData]);
   const days = useMemo(
     () => (view === "week"
       ? Array.from({ length: 7 }, (_, i) => addDays(rangeStart, i))
@@ -124,6 +139,8 @@ export default function AgendaPage() {
     }
     return map;
   }, [items]);
+
+  const todayKey = fmtDateKey(new Date());
 
   const openCreate = useCallback((day: Date, hour?: number) => {
     const start = new Date(day);
@@ -212,7 +229,72 @@ export default function AgendaPage() {
     }
   }, [editing, cancelAppt, t]);
 
+  // ── Drag & drop: sposta l'appuntamento su un'altra fascia ──
+  const handleDrop = useCallback(async (day: Date, hour: number) => {
+    setDropKey(null);
+    const id = draggingId;
+    setDraggingId(null);
+    if (!id) return;
+    const appt = items.find((a) => a.id === id);
+    if (!appt || appt.status !== "scheduled") return;
+
+    const oldStart = new Date(appt.startTime);
+    const oldEnd = new Date(appt.endTime);
+    const newStart = new Date(day);
+    newStart.setHours(hour, oldStart.getMinutes(), 0, 0);
+    const durationMs = oldEnd.getTime() - oldStart.getTime();
+    const newEnd = new Date(newStart.getTime() + durationMs);
+
+    try {
+      await updateAppt.mutateAsync({
+        id,
+        data: { startTime: newStart.toISOString(), endTime: newEnd.toISOString() },
+      });
+      toast.success(t("rescheduled"));
+    } catch (e) {
+      toast.error(t("error"), { description: String(e) });
+    }
+  }, [draggingId, items, updateAppt, t]);
+
+  // ── Scorciatoie tastiera ──
   const dialogOpen = creating || !!editing;
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing = target && (
+        target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable
+      );
+      if (typing || dialogOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      switch (e.key.toLowerCase()) {
+        case "n":
+          e.preventDefault();
+          openCreate(new Date());
+          break;
+        case "t":
+          e.preventDefault();
+          setAnchor(new Date());
+          break;
+        case "d":
+          e.preventDefault();
+          setView("day");
+          break;
+        case "w":
+          e.preventDefault();
+          setView("week");
+          break;
+        case "arrowleft":
+          e.preventDefault();
+          setAnchor((d) => addDays(d, view === "week" ? -7 : -1));
+          break;
+        case "arrowright":
+          e.preventDefault();
+          setAnchor((d) => addDays(d, view === "week" ? 7 : 1));
+          break;
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dialogOpen, openCreate, view]);
 
   return (
     <div className="flex flex-col gap-4 p-6 max-w-[1400px] mx-auto w-full">
@@ -245,85 +327,186 @@ export default function AgendaPage() {
             }}>
             {t("sendReminders")}
           </Button>
-          <Button size="sm" className="gap-1.5" onClick={() => openCreate(anchor)}>
+          <Button size="sm" className="gap-1.5" onClick={() => openCreate(new Date())}>
             <Plus className="h-3.5 w-3.5" /> {t("new")}
           </Button>
         </div>
       </div>
 
-      {/* Intervallo corrente */}
-      <p className="text-sm font-medium">
-        {fmtDayLabel(rangeStart)}
-        {view === "week" && ` — ${fmtDayLabel(addDays(rangeStart, 6))}`}
-      </p>
-
-      {isLoading ? (
-        <Skeleton className="h-[560px] w-full rounded-xl" />
-      ) : (
-        <Card>
-          <CardContent className="p-0 overflow-x-auto">
-            {/* Testi giorni */}
-            <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(120px, 1fr))` }}>
-              <div className="h-10" />
-              {days.map((d) => (
-                <div key={fmtDateKey(d)} className="h-10 flex items-center justify-center text-xs font-medium text-muted-foreground">
-                  {fmtDayLabel(d)}
-                </div>
+      {/* Filtri + intervallo */}
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm font-medium">
+          {fmtDayLabel(rangeStart)}
+          {view === "week" && ` — ${fmtDayLabel(addDays(rangeStart, 6))}`}
+        </p>
+        <div className="flex items-center gap-2 ml-auto">
+          <Select value={ownerFilter} onValueChange={(v) => setOwnerFilter(v ?? "all")}>
+            <SelectTrigger className="h-8 w-[160px] text-xs">
+              <SelectValue placeholder={t("filterOwner")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("allOwners")}</SelectItem>
+              {(users ?? []).map((u) => (
+                <SelectItem key={u.uid} value={u.uid}>{u.displayName || u.email}</SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "all")}>
+            <SelectTrigger className="h-8 w-[150px] text-xs">
+              <SelectValue placeholder={t("filterStatus")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("allStatuses")}</SelectItem>
+              <SelectItem value="scheduled">{t("status.scheduled")}</SelectItem>
+              <SelectItem value="completed">{t("status.completed")}</SelectItem>
+              <SelectItem value="no_show">{t("status.no_show")}</SelectItem>
+              <SelectItem value="cancelled">{t("status.cancelled")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-              {/* Colonna ore + colonne giorni */}
-              <div className="relative" style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT }}>
-                {Array.from({ length: DAY_END - DAY_START }, (_, i) => (
-                  <div key={i} className="h-[48px] border-t text-right pr-2 text-[10px] text-muted-foreground">
-                    {String(DAY_START + i).padStart(2, "0")}:00
-                  </div>
-                ))}
-              </div>
-              {days.map((d) => {
-                const key = fmtDateKey(d);
-                const list = byDay[key] ?? [];
-                return (
-                  <div
-                    key={key}
-                    className="relative border-l"
-                    style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT }}
-                  >
+      <div className="grid gap-4 xl:grid-cols-[1fr_280px] items-start">
+        <div className="flex flex-col gap-4 min-w-0">
+          {isLoading ? (
+            <Skeleton className="h-[560px] w-full rounded-xl" />
+          ) : (
+            <Card>
+              <CardContent className="p-0 overflow-x-auto">
+                <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(120px, 1fr))` }}>
+                  <div className="h-10" />
+                  {days.map((d) => {
+                    const isToday = fmtDateKey(d) === todayKey;
+                    return (
+                      <div key={fmtDateKey(d)}
+                        className={`h-10 flex items-center justify-center text-xs font-medium ${isToday ? "text-primary" : "text-muted-foreground"}`}>
+                        {fmtDayLabel(d)}
+                      </div>
+                    );
+                  })}
+
+                  {/* Colonna ore + colonne giorni */}
+                  <div className="relative" style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT }}>
                     {Array.from({ length: DAY_END - DAY_START }, (_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => openCreate(d, DAY_START + i)}
-                        className="absolute left-0 right-0 border-t hover:bg-muted/40 transition-colors"
-                        style={{ top: i * HOUR_HEIGHT, height: HOUR_HEIGHT }}
-                        aria-label={t("new")}
-                      />
+                      <div key={i} className="h-[48px] border-t text-right pr-2 text-[10px] text-muted-foreground">
+                        {String(DAY_START + i).padStart(2, "0")}:00
+                      </div>
                     ))}
-                    {list.map((a) => {
-                      const s = new Date(a.startTime);
-                      const e = new Date(a.endTime);
-                      const startMin = (s.getHours() - DAY_START) * 60 + s.getMinutes();
-                      const durMin = Math.max(30, (e.getTime() - s.getTime()) / 60000);
-                      return (
-                        <button
-                          key={a.id}
-                          onClick={() => openEdit(a)}
-                          className={`absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${STATUS_STYLES[a.status] ?? "bg-muted"}`}
-                          style={{
-                            top: (startMin / 60) * HOUR_HEIGHT,
-                            height: Math.max(24, (durMin / 60) * HOUR_HEIGHT - 2),
-                          }}
-                        >
-                          <p className="font-medium truncate">{a.title}</p>
-                          <p className="truncate opacity-80">{fmtTime(s)} · {a.meetingType}</p>
-                        </button>
-                      );
-                    })}
                   </div>
+                  {days.map((d) => {
+                    const key = fmtDateKey(d);
+                    const list = byDay[key] ?? [];
+                    const isToday = key === todayKey;
+                    return (
+                      <div
+                        key={key}
+                        className={`relative border-l ${isToday ? "bg-primary/[0.04]" : ""}`}
+                        style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT }}
+                      >
+                        {Array.from({ length: DAY_END - DAY_START }, (_, i) => {
+                          const slotKey = `${key}-${DAY_START + i}`;
+                          return (
+                            <button
+                              key={i}
+                              onClick={() => openCreate(d, DAY_START + i)}
+                              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDropKey(slotKey); }}
+                              onDragLeave={() => setDropKey((k) => (k === slotKey ? null : k))}
+                              onDrop={(e) => { e.preventDefault(); void handleDrop(d, DAY_START + i); }}
+                              className={`absolute left-0 right-0 border-t transition-colors ${
+                                dropKey === slotKey ? "bg-primary/15" : "hover:bg-muted/40"
+                              }`}
+                              style={{ top: i * HOUR_HEIGHT, height: HOUR_HEIGHT }}
+                              aria-label={t("new")}
+                            />
+                          );
+                        })}
+                        {list.map((a) => {
+                          const s = new Date(a.startTime);
+                          const e = new Date(a.endTime);
+                          const startMin = (s.getHours() - DAY_START) * 60 + s.getMinutes();
+                          const durMin = Math.max(30, (e.getTime() - s.getTime()) / 60000);
+                          return (
+                            <button
+                              key={a.id}
+                              draggable={a.status === "scheduled"}
+                              onDragStart={(ev) => {
+                                ev.dataTransfer.setData("text/plain", a.id);
+                                ev.dataTransfer.effectAllowed = "move";
+                                setDraggingId(a.id);
+                              }}
+                              onDragEnd={() => { setDraggingId(null); setDropKey(null); }}
+                              onClick={() => openEdit(a)}
+                              className={`absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
+                                STATUS_STYLES[a.status] ?? "bg-muted"
+                              } ${draggingId === a.id ? "opacity-50" : ""}`}
+                              style={{
+                                top: (startMin / 60) * HOUR_HEIGHT,
+                                height: Math.max(24, (durMin / 60) * HOUR_HEIGHT - 2),
+                              }}
+                            >
+                              <p className="font-medium truncate">{a.title}</p>
+                              <p className="truncate opacity-80">{fmtTime(s)} · {a.meetingType}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Scorciatoie + legenda */}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {t("typeCall")}</span>
+            <span className="flex items-center gap-1"><Video className="h-3 w-3" /> {t("typeVideo")}</span>
+            <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {t("typeInPerson")}</span>
+            <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" /> {t("clickHint")}</span>
+            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {t("dragHint")}</span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">N</kbd> {t("new")}
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">T</kbd> {t("today")}
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">D</kbd>
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">W</kbd> {t("day")}/{t("week")}
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">←</kbd>
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">→</kbd> {t("navigate")}
+          </div>
+        </div>
+
+        {/* Prossimi appuntamenti */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <CalendarClock className="h-4 w-4 text-muted-foreground" /> {t("upcoming")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            {upcomingLoading ? (
+              <Skeleton className="h-32 w-full" />
+            ) : !upcoming.length ? (
+              <p className="text-xs text-muted-foreground">{t("upcomingEmpty")}</p>
+            ) : (
+              upcoming.map((a) => {
+                const s = new Date(a.startTime);
+                return (
+                  <button
+                    key={a.id}
+                    onClick={() => openEdit(a)}
+                    className="block w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted"
+                  >
+                    <p className="font-medium truncate">{a.title}</p>
+                    <p className="text-muted-foreground">
+                      {fmtDayLabel(s)} · {fmtTime(s)}
+                    </p>
+                  </button>
                 );
-              })}
-            </div>
+              })
+            )}
           </CardContent>
         </Card>
-      )}
+      </div>
 
       {/* Dialog crea / modifica */}
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) { setEditing(null); setCreating(false); } }}>
@@ -435,14 +618,6 @@ export default function AgendaPage() {
           )}
         </DialogContent>
       </Dialog>
-
-      {/* Legenda */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {t("typeCall")}</span>
-        <span className="flex items-center gap-1"><Video className="h-3 w-3" /> {t("typeVideo")}</span>
-        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {t("typeInPerson")}</span>
-        <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" /> {t("clickHint")}</span>
-      </div>
     </div>
   );
 }

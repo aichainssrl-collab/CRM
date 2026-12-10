@@ -1087,6 +1087,15 @@
       "completed": "Completed",
       "no_show": "No-show",
       "cancelled": "Cancelled"
-    }
+    },
+    "filterOwner": "Owner",
+    "allOwners": "All owners",
+    "filterStatus": "Status",
+    "allStatuses": "All statuses",
+    "upcoming": "Next 7 days",
+    "upcomingEmpty": "No appointments in the next 7 days",
+    "rescheduled": "Appointment rescheduled",
+    "dragHint": "Drag an appointment to another slot to reschedule it",
+    "navigate": "navigate"
   }
 }

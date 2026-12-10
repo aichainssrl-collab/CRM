@@ -1087,6 +1087,15 @@
       "completed": "Concluso",
       "no_show": "No-show",
       "cancelled": "Annullato"
-    }
+    },
+    "filterOwner": "Referente",
+    "allOwners": "Tutti i referenti",
+    "filterStatus": "Stato",
+    "allStatuses": "Tutti gli stati",
+    "upcoming": "Prossimi 7 giorni",
+    "upcomingEmpty": "Nessun appuntamento nei prossimi 7 giorni",
+    "rescheduled": "Appuntamento spostato",
+    "dragHint": "Trascina un appuntamento su un'altra fascia per spostarlo",
+    "navigate": "naviga"
   }
 }

@@ -105,3 +105,61 @@ describe('AgendaPage (F16)', () => {
     await waitFor(() => expect(cancelAsync).toHaveBeenCalledWith('a1'));
   });
 });
+
+
+describe("AgendaPage miglioramenti", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("N apre il dialog di creazione", async () => {
+    render(<AgendaPage />);
+    fireEvent.keyDown(document, { key: "n" });
+    expect(await screen.findByLabelText("titleField")).toBeInTheDocument();
+  });
+
+  it("D e W cambiano la vista", () => {
+    render(<AgendaPage />);
+    fireEvent.keyDown(document, { key: "d" });
+    expect(screen.getByRole("button", { name: "day" }).className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: "week" }).className).not.toContain("bg-primary");
+    fireEvent.keyDown(document, { key: "w" });
+    expect(screen.getByRole("button", { name: "week" }).className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: "day" }).className).not.toContain("bg-primary");
+  });
+
+  it("mostra i filtri referente e stato", () => {
+    render(<AgendaPage />);
+    // 2 filtri + 2 nel dialog non aperti: almeno i combobox dei filtri ci sono
+    const comboboxes = screen.getAllByRole("combobox");
+    expect(comboboxes.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("drag&drop sposta l'appuntamento mantenendo la durata", async () => {
+    render(<AgendaPage />);
+    const block = screen.getAllByRole("button", { name: /Call con Mario/ })[0];
+    const dataTransfer = {
+      setData: vi.fn(),
+      getData: vi.fn(() => "a1"),
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(block, { dataTransfer });
+
+    // Il primo slot della griglia (dopo il bottone header "new")
+    const slots = screen.getAllByRole("button", { name: "new" });
+    fireEvent.drop(slots[1], { dataTransfer });
+
+    await waitFor(() => expect(updateAsync).toHaveBeenCalled());
+    const arg = updateAsync.mock.calls[0][0];
+    expect(arg.id).toBe("a1");
+    const s = new Date(arg.data.startTime).getTime();
+    const e = new Date(arg.data.endTime).getTime();
+    expect(e - s).toBe(60 * 60 * 1000);
+  });
+
+  it("il pannello prossimi mostra gli appuntamenti in arrivo", () => {
+    render(<AgendaPage />);
+    expect(screen.getByText("upcoming")).toBeInTheDocument();
+  });
+});
