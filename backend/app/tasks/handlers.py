@@ -1,12 +1,8 @@
 import asyncio
 import functools
 from fastapi import APIRouter, Request, HTTPException
-from app.services.db_service import db, utcnow
 from app.config import settings
-from app.services.scoring_service import calculate_lead_score
-from app.services.email_service import send_welcome_email, send_sequence_email
-from app.services.lead_service import LeadService
-from app.services.enrichment_service import EnrichmentService
+from app.tasks import jobs
 
 router = APIRouter()
 
@@ -38,70 +34,34 @@ async def verify_cloud_tasks_request(request: Request) -> None:
         raise HTTPException(403, "Token OIDC non valido")
 
 
-@router.post("/recalculate-score")
-async def handle_recalculate_score(request: Request):
+async def _run(request: Request, job_name: str) -> dict:
+    """Verifica la firma interna, poi esegue il job condiviso (app.tasks.jobs)."""
     await verify_cloud_tasks_request(request)
     payload = await request.json()
-    new_score = await calculate_lead_score(payload["lead_id"])
-    return {"success": True, "score": new_score}
+    try:
+        return await jobs.JOBS[job_name](payload)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.post("/recalculate-score")
+async def handle_recalculate_score(request: Request):
+    return await _run(request, "recalculate-score")
 
 
 @router.post("/send-welcome-email")
 async def handle_send_welcome_email(request: Request):
-    await verify_cloud_tasks_request(request)
-    payload = await request.json()
-    lead_id = payload["lead_id"]
-
-    lead = await db["leads"].find_one({"_id": lead_id})
-    if not lead:
-        return {"success": False, "reason": "lead_not_found"}
-
-    lead = dict(lead)
-    lead["id"] = lead.pop("_id")
-    await send_welcome_email(lead)
-    return {"success": True}
+    return await _run(request, "send-welcome-email")
 
 
 @router.post("/process-form-submission")
 async def handle_process_form_submission(request: Request):
-    await verify_cloud_tasks_request(request)
-    payload = await request.json()
-
-    submission_id = payload.get("submission_id")
-    if not submission_id:
-        raise HTTPException(400, "submission_id richiesto")
-
-    sub_doc = await db["form_submissions"].find_one({"_id": submission_id})
-    if not sub_doc:
-        return {"success": False, "reason": "submission_not_found"}
-
-    service = LeadService()
-    lead = await service.create_or_update_from_form(
-        email=sub_doc["email"],
-        form_data=sub_doc.get("data", {}),
-        form_type=sub_doc.get("formType", "unknown"),
-        source=sub_doc.get("source", "form"),
-        ip=sub_doc.get("ip", ""),
-        user_agent=sub_doc.get("userAgent", ""),
-    )
-
-    await db["form_submissions"].update_one(
-        {"_id": submission_id},
-        {"$set": {"processedAt": utcnow(), "leadId": lead["id"]}},
-    )
-    return {"success": True, "lead_id": lead["id"]}
+    return await _run(request, "process-form-submission")
 
 
 @router.post("/email-sequence")
 async def handle_email_sequence(request: Request):
-    await verify_cloud_tasks_request(request)
-    payload = await request.json()
-    await send_sequence_email(
-        lead_id=payload["lead_id"],
-        sequence=payload["sequence"],
-        step=payload.get("step", 0),
-    )
-    return {"success": True}
+    return await _run(request, "email-sequence")
 
 
 @router.post("/enrich-lead")
@@ -111,58 +71,21 @@ async def handle_enrich_lead(request: Request):
     Chiamato automaticamente alla creazione del lead (delay 5s) o manualmente
     tramite POST /api/v1/leads/{id}/enrich.
     """
-    await verify_cloud_tasks_request(request)
-    payload = await request.json()
-    lead_id = payload.get("lead_id")
-    if not lead_id:
-        return {"success": False, "reason": "missing lead_id"}
-
-    service = EnrichmentService()
-    updates = await service.enrich(lead_id)
-    return {
-        "success": True,
-        "lead_id": lead_id,
-        "fields_updated": [k for k in updates if k not in ("enrichedAt", "enrichmentSource", "updatedAt")],
-    }
+    return await _run(request, "enrich-lead")
 
 
 @router.post("/notify-sales")
 async def handle_notify_sales(request: Request):
-    await verify_cloud_tasks_request(request)
-    payload = await request.json()
-    lead_id = payload.get("lead_id")
-
-    lead = await db["leads"].find_one({"_id": lead_id})
-    if lead:
-        from app.services.email_service import send_sales_notification
-        lead = dict(lead)
-        lead["id"] = lead.pop("_id")
-        await send_sales_notification(lead)
-
-    return {"success": True}
+    return await _run(request, "notify-sales")
 
 
 @router.post("/process-due-enrollments")
 async def handle_process_due_enrollments(request: Request):
     """Cloud Scheduler / Cloud Tasks tick — invia gli step di sequenza scaduti."""
-    await verify_cloud_tasks_request(request)
-    from app.services.email_sequence_service import process_due_enrollments
-
-    processed = await process_due_enrollments()
-    return {"success": True, "processed": processed}
+    return await _run(request, "process-due-enrollments")
 
 
 @router.post("/monitor-competitors")
 async def handle_monitor_competitors(request: Request):
     """Cloud Scheduler tick — scan competitor attivi e notifica le variazioni."""
-    await verify_cloud_tasks_request(request)
-    from app.services.competitor_service import scan_all
-
-    results = await scan_all()
-    change_total = sum(int(r.get("changes") or 0) for r in results if r.get("ok"))
-    return {
-        "success": True,
-        "scanned": len(results),
-        "changes": change_total,
-        "results": results,
-    }
+    return await _run(request, "monitor-competitors")

@@ -12,11 +12,11 @@ def test_cloud_tasks_auth_required():
 
 def test_cloud_tasks_auth_success():
     with pytest.MonkeyPatch.context() as m:
-        # Mock calculation
+        # Mock calculation (il job vive in app.tasks.jobs, vedi refactor P13-followup)
         async def mock_calc(*args, **kwargs):
             return 80
-        import app.tasks.handlers as handlers
-        m.setattr(handlers, "calculate_lead_score", mock_calc)
+        import app.services.scoring_service as scoring
+        m.setattr(scoring, "calculate_lead_score", mock_calc)
 
         with patch.object(settings, "DEBUG", True):
             response = client.post(

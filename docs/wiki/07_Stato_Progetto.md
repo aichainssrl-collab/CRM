@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto e `enqueue_task` con esecuzione locale senza Cloud Tasks — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -183,7 +183,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 **Da sapere su P13:**
 - Gli handler interni `/tasks/handlers/...` (Cloud Tasks/Scheduler) restano disponibili per trigger esterni, ma non servono più al funzionamento quotidiano: senza client Cloud Tasks `enqueue_task` resta un no-op e non tocca questi job.
 - In produzione con più istanze Cloud Run il lock Mongo evita i doppi invii; con una sola istanza il comportamento è identico.
-- Rimane aperto il problema correlato di `enqueue_task` (arricchimento e welcome email accodati ma mai eseguiti senza Cloud Tasks), fuori dallo scopo di P13.
+- **`enqueue_task` senza Cloud Tasks non è più un no-op**: il job viene eseguito in-process (`app/tasks/jobs.py`, condiviso con gli handler HTTP) con la stessa semantica fire-and-forget della coda — score, welcome email, processamento form e arricchimento funzionano anche in locale e in Docker senza GCP. Con il client Cloud Tasks il comportamento è invariato. Test in `tests/test_cloud_tasks.py`.
 
 ### ✅ Fatto: F16 gestione appuntamenti e agenda (2026-12-05)
 

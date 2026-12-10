@@ -55,7 +55,7 @@ class TestAuthentication:
         """In DEBUG mode un Bearer valido non viene bloccato dall'auth check."""
         with (
             patch.object(settings, "DEBUG", True),
-            patch("app.tasks.handlers.calculate_lead_score", new_callable=AsyncMock) as mock_score,
+            patch("app.services.scoring_service.calculate_lead_score", new_callable=AsyncMock) as mock_score,
         ):
             mock_score.return_value = 50
             response = client.post(
