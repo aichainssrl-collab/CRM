@@ -5,6 +5,8 @@ import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useLeads, useCreateLead, useUpdateLead, useDeleteLead, Lead } from "@/hooks/useLeads";
+import { useUsers } from "@/hooks/useUsers";
+import { useBulkAssign, useBulkStatus } from "@/hooks/useCalendar";
 import { useQueryClient } from "@tanstack/react-query";
 import { LeadTable } from "@/components/crm/LeadTable";
 import { LeadFilters } from "@/components/crm/LeadFilters";
@@ -13,12 +15,15 @@ import { CsvImportDialog } from "@/components/crm/CsvImportDialog";
 import { BulkEnrichDialog } from "@/components/crm/BulkEnrichDialog";
 import { ConfirmDialog } from "@/components/crm/ConfirmDialog";
 import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
 } from "@/components/ui/pagination";
-import { Plus, Upload, Trash2, ChevronLeft, ChevronRight, Download, Sparkles } from "lucide-react";
+import { Plus, Upload, Trash2, ChevronLeft, ChevronRight, Download, Sparkles, UserCog, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { downloadCSV } from "@/lib/export";
 
@@ -46,6 +51,10 @@ export default function LeadsPage() {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: "single" | "bulk"; id?: string } | null>(null);
+  const { data: users = [] } = useUsers();
+  const bulkAssign = useBulkAssign();
+  const bulkStatus = useBulkStatus();
+  const tPipe = useTranslations("pipeline");
 
   const queryClient = useQueryClient();
   const { data: leads = [], isLoading } = useLeads(filters);
@@ -120,6 +129,26 @@ export default function LeadsPage() {
     );
   };
 
+  async function handleBulkAssignTo(uid: string) {
+    try {
+      await bulkAssign.mutateAsync({ leadIds: Array.from(selectedIds), assignedTo: uid });
+      toast.success(t("bulkAssigned", { count: selectedIds.size }));
+      setSelectedIds(new Set());
+    } catch (e) {
+      toast.error(t("exportError"), { description: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  async function handleBulkStatusTo(status: string) {
+    try {
+      await bulkStatus.mutateAsync({ leadIds: Array.from(selectedIds), status });
+      toast.success(t("bulkStatusChanged", { count: selectedIds.size }));
+      setSelectedIds(new Set());
+    } catch (e) {
+      toast.error(t("exportError"), { description: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-6 overflow-hidden">
       {/* Header */}
@@ -134,6 +163,36 @@ export default function LeadsPage() {
         <div className="flex items-center gap-2 shrink-0">
           {selectedIds.size > 0 && (
             <>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="outline" size="sm" className="gap-2" data-testid="bulk-assign" />}
+                >
+                  <UserCog className="h-4 w-4" />
+                  {t("bulkAssign")}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {users.map((u) => (
+                    <DropdownMenuItem key={u.uid} onClick={() => handleBulkAssignTo(u.uid)}>
+                      {u.displayName || u.email}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="outline" size="sm" className="gap-2" data-testid="bulk-status" />}
+                >
+                  <Tag className="h-4 w-4" />
+                  {t("bulkStatus")}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {(["new", "contacted", "qualified", "proposal", "won", "lost"] as const).map((s) => (
+                    <DropdownMenuItem key={s} onClick={() => handleBulkStatusTo(s)}>
+                      {tPipe(`stages.${s}`)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 variant="outline"
                 size="sm"

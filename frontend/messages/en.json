@@ -157,7 +157,11 @@
     "leadDeleted": "Lead deleted",
     "leadsDeleted": "{count} leads deleted",
     "deleteError": "Error during deletion",
-    "exportError": "Export failed"
+    "exportError": "Export failed",
+    "bulkAssign": "Assign to",
+    "bulkStatus": "Change status",
+    "bulkAssigned": "{count} leads assigned",
+    "bulkStatusChanged": "Status updated for {count} leads"
   },
   "leadDetail": {
     "backToLeads": "Back to Leads",

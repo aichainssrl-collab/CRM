@@ -157,7 +157,11 @@
     "leadDeleted": "Lead eliminato",
     "leadsDeleted": "{count} lead eliminati",
     "deleteError": "Errore durante l'eliminazione",
-    "exportError": "Errore durante l'export"
+    "exportError": "Errore durante l'export",
+    "bulkAssign": "Assegna a",
+    "bulkStatus": "Cambia stato",
+    "bulkAssigned": "Assegnati {count} lead",
+    "bulkStatusChanged": "Stato aggiornato per {count} lead"
   },
   "leadDetail": {
     "backToLeads": "Torna ai Leads",
