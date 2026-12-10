@@ -95,7 +95,10 @@ def _is_robots_allowed(url: str, user_agent: str = "CRMBot/1.0") -> bool:
         rp.read()
         return rp.can_fetch(user_agent, url)
     except Exception:
-        return True
+        # P12: se robots.txt non e leggibile NON si procede (fail closed).
+        # Un 404/410 e gestito da RobotFileParser come "allow all" e non arriva qui.
+        logger.warning("_is_robots_allowed: robots.txt non leggibile per %s — scraping saltato", url)
+        return False
 
 
 async def _rate_limit(domain: str) -> None:
@@ -195,6 +198,17 @@ def _get_fetcher():
 
 # ── EnrichmentService ─────────────────────────────────────────────────────────
 
+def _is_filled(value) -> bool:
+    """Un campo si considera compilato e non va sovrascritto (P12)."""
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() != ""
+    if isinstance(value, (list, tuple, dict, set)):
+        return len(value) > 0
+    return True
+
+
 class EnrichmentService:
 
     async def enrich(self, lead_id: str) -> dict:
@@ -237,6 +251,16 @@ class EnrichmentService:
                 custom_fields_delta[k.split(".", 1)[1]] = v
             else:
                 top_level[k] = v
+
+        # P12: non sovrascrive i campi gia compilati nel documento originale
+        # (come dichiarato nella docstring), inclusi i customFields.
+        for key in list(top_level):
+            if _is_filled(lead.get(key)):
+                del top_level[key]
+        existing_cf = lead.get("customFields") or {}
+        for cf_key in list(custom_fields_delta):
+            if _is_filled(existing_cf.get(cf_key)):
+                del custom_fields_delta[cf_key]
 
         set_payload: dict = {**top_level}
         for cf_key, cf_val in custom_fields_delta.items():
