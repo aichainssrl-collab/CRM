@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { login } from "@/lib/auth";
+import { login, sendPasswordReset } from "@/lib/auth";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog";
 import { Zap, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +20,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotDone, setForgotDone] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,6 +37,28 @@ export default function LoginPage() {
       setError(t("invalidCredentials"));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const openForgot = () => {
+    setForgotEmail(email);
+    setForgotDone(false);
+    setForgotOpen(true);
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) return;
+    setForgotLoading(true);
+    try {
+      await sendPasswordReset(forgotEmail.trim());
+      setForgotDone(true);
+    } catch {
+      setForgotDone(false);
+      setError(t("forgotError"));
+      setForgotOpen(false);
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -125,12 +154,13 @@ export default function LoginPage() {
             <div className="grid gap-2">
               <div className="flex items-center">
                 <Label htmlFor="password">{t("password")}</Label>
-                <a
-                  href="#"
+                <button
+                  type="button"
+                  onClick={openForgot}
                   className="ml-auto text-xs text-muted-foreground underline-offset-4 hover:underline"
                 >
                   {t("forgotPassword")}
-                </a>
+                </button>
               </div>
               <Input
                 id="password"
@@ -159,6 +189,49 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t("forgotTitle")}</DialogTitle>
+                <DialogDescription>{t("forgotDesc")}</DialogDescription>
+              </DialogHeader>
+              {forgotDone ? (
+                <div className="space-y-3 py-2">
+                  <Alert>
+                    <AlertDescription>{t("forgotSent")}</AlertDescription>
+                  </Alert>
+                  <Button className="w-full" onClick={() => setForgotOpen(false)}>
+                    {t("login")}
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleForgot} className="space-y-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="forgot-email">{t("email")}</Label>
+                    <Input
+                      id="forgot-email"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                      autoFocus
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setForgotOpen(false)}>
+                      {t("cancel")}
+                    </Button>
+                    <Button type="submit" disabled={forgotLoading || !forgotEmail.trim()}>
+                      {forgotLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {t("forgotSubmit")}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              )}
+            </DialogContent>
+          </Dialog>
 
           <p className="text-center text-xs text-muted-foreground">
             {t("termsAccept")}{" "}

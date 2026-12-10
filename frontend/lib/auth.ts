@@ -2,6 +2,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   User,
   getIdToken,
 } from "firebase/auth";
@@ -13,6 +14,10 @@ export async function login(email: string, password: string) {
 
 export async function logout() {
   return signOut(auth);
+}
+
+export async function sendPasswordReset(email: string) {
+  return sendPasswordResetEmail(auth, email);
 }
 
 export function onAuthChange(callback: (user: User | null) => void) {

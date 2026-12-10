@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto e `enqueue_task` con esecuzione locale senza Cloud Tasks — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto, `enqueue_task` con esecuzione locale senza Cloud Tasks e P17 (recupero password dalla login) risolto — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -174,6 +174,12 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - In produzione va attivato su Resend il webhook `email.received` sullo stesso endpoint `https://<backend>/api/v1/webhooks/resend`; il corpo si recupera via API quindi serve una `RESEND_API_KEY` valida. Con la chiave finta/mock il corpo non viene recuperato e la classificazione usa il solo oggetto.
 - UI in `frontend/app/[locale]/crm/email-replies/`: lista con filtri per classificazione, badge "da umano", dettaglio con estratto e link alla scheda lead. Manca un'unica inbox (email + WhatsApp).
 
+### ✅ Risolto: P17 recupero password (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P17 | Il link "Password dimenticata?" della pagina di login apre un dialog di recupero: inserita l'email (precompilata da quella del form), Firebase invia l'email di reset (`sendPasswordResetEmail`), con stato di conferma ed errori dedicati. Lo stesso flusso è disponibile dalle Impostazioni — Sicurezza. Test in `frontend/test/components/LoginPage.test.tsx`. |
+
 ### ✅ Risolto: P13 pianificazione sequenze e promemoria (2026-12-05)
 
 | ID | Correzione |
@@ -212,7 +218,6 @@ Funzione **fuori dalla roadmap lead generation** (F1–F15), richiesta come F16.
 | P14 | **Configurazione del deploy incompleta.** Le pipeline non passano al backend `APOLLO_API_KEY` né le chiavi LLM. | `cloudbuild.yaml`, `scripts/deploy.sh` |
 | P15 | **Indirizzo del backend errato nel frontend su Cloud Run.** Next.js fissa i `rewrites` durante la build: l'indirizzo è stato trovato nel manifest dell'immagine Docker. Le pipeline passano `BACKEND_URL` solo all'avvio, quindi l'immagine userebbe `localhost:8088`. Anche i form usano `localhost:8000` se manca `NEXT_PUBLIC_API_URL`. Il Dockerfile ora accetta entrambi come argomenti di build: **vanno aggiunti alle pipeline**. Non verificato su Cloud Run. | `cloudbuild.yaml`, `cloudbuild-frontend.yaml`, `scripts/deploy.sh` |
 | P16 | **Email degli utenti non univoca nel database.** `init_db.py` crea prima un indice normale `email_1`. La creazione di quello univoco fallisce per il nome già usato e genera solo un avviso. Riprodotto in Docker. Prima della correzione, cercare eventuali duplicati. | `init_db.py` |
-| P17 | **"Password dimenticata?" non funziona.** Nella pagina di login è un link vuoto (`href="#"`) e il codice non prevede il recupero della password. | `frontend/app/[locale]/(auth)/login/page.tsx` |
 
 ## 4. Vincoli esterni verificati
 

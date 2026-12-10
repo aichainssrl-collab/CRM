@@ -44,7 +44,13 @@
     "statConversion": "Conversione",
     "statFaster": "Piu veloce",
     "statGdpr": "GDPR",
-    "brandLocation": "AiChain Solutions · Catania, Italia"
+    "brandLocation": "AiChain Solutions · Catania, Italia",
+    "forgotTitle": "Recupera la password",
+    "forgotDesc": "Inserisci l'email del tuo account: ti invieremo un link per reimpostare la password.",
+    "forgotSubmit": "Invia email di recupero",
+    "forgotSent": "Email inviata. Controlla la posta e segui il link per reimpostare la password.",
+    "forgotError": "Impossibile inviare l'email di recupero. Riprova.",
+    "cancel": "Annulla"
   },
   "sidebar": {
     "main": "Principale",
