@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -73,7 +73,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 **Da sapere:**
 - ⚠️ **Dati precedenti alla correzione:** per P1, il primo step può essere stato inviato senza essere registrato. Prima di eseguire `process-due` su un database esistente, controllare e mettere in pausa le iscrizioni `active` senza un invio in `email_sends`. Altrimenti **il primo step può essere inviato di nuovo**.
-- `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. La pianificazione manca ancora (P13).
+- `process-due` va eseguito almeno ogni ora, così i tentativi restano entro le 24 ore della chiave. Ora lo fa lo scheduler in-process (P13 risolto, vedi sotto).
 - L'opt-out globale vale per tutti gli invii marketing con F1 (`suppression_list`); il riconoscimento dell'opt-out nelle risposte testuali resta in F15.
 
 ### ✅ Risolti: F1 lista "non contattare" e P9 cancellazione GDPR (2026-12-05)
@@ -174,13 +174,24 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - In produzione va attivato su Resend il webhook `email.received` sullo stesso endpoint `https://<backend>/api/v1/webhooks/resend`; il corpo si recupera via API quindi serve una `RESEND_API_KEY` valida. Con la chiave finta/mock il corpo non viene recuperato e la classificazione usa il solo oggetto.
 - UI in `frontend/app/[locale]/crm/email-replies/`: lista con filtri per classificazione, badge "da umano", dettaglio con estratto e link alla scheda lead. Manca un'unica inbox (email + WhatsApp).
 
+### ✅ Risolto: P13 pianificazione sequenze e promemoria (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P13 | Scheduler **in-process** (`services/scheduler_service.py`) avviato all'avvio FastAPI e disattivabile con `SCHEDULER_ENABLED=false`. Tre job periodici: `email_sequences` (`process_due_enrollments`, default 15 min — l'invio resta entro le 24h della chiave di idempotenza Resend), `task_reminders` (default 60 min), `appointment_reminders` (default 15 min). Coordinamento tra più istanze via Mongo (`scheduler_locks`): il tick che sposta `nextRunAt` esegue il job, gli altri saltano. Ogni run registra `lastRunAt`/`lastStatus`/`lastResult`/`lastError`. Endpoint admin `GET /api/v1/admin/scheduler` e `POST /api/v1/admin/scheduler/{job}/run?force=` (solo admin). Intervalli configurabili via env: `SCHEDULER_TICK_SECONDS`, `SCHEDULER_SEQUENCES_INTERVAL`, `SCHEDULER_TASK_REMINDERS_INTERVAL`, `SCHEDULER_APPOINTMENT_REMINDERS_INTERVAL` — vedi `.env.example`. Test in `tests/test_scheduler.py`. |
+
+**Da sapere su P13:**
+- Gli handler interni `/tasks/handlers/...` (Cloud Tasks/Scheduler) restano disponibili per trigger esterni, ma non servono più al funzionamento quotidiano: senza client Cloud Tasks `enqueue_task` resta un no-op e non tocca questi job.
+- In produzione con più istanze Cloud Run il lock Mongo evita i doppi invii; con una sola istanza il comportamento è identico.
+- Rimane aperto il problema correlato di `enqueue_task` (arricchimento e welcome email accodati ma mai eseguiti senza Cloud Tasks), fuori dallo scopo di P13.
+
 ### ✅ Fatto: F16 gestione appuntamenti e agenda (2026-12-05)
 
 Funzione **fuori dalla roadmap lead generation** (F1–F15), richiesta come F16.
 
 | Funzione | Realizzazione |
 |---|---|
-| F16 | Entità `appointments` (titolo, descrizione, lead/deal, intervallo `startTime`–`endTime`, tipo `call/video/in_person`, luogo, partecipanti, referente `assignedTo`, `reminderMinutesBefore`, note). Stati: `scheduled` → `completed` / `no_show` / `cancelled` (transizioni ammesse solo da `scheduled`, altrimenti 409). API `/api/v1/appointments` — `GET` (intervallo `start`/`end` + filtri `assignedTo`/`status`/`leadId`), `POST`, `GET/PATCH /{id}`, `POST /{id}/cancel|complete` (`{noShow}`), più `POST /reminders/send` e `GET /reminders`. Ogni azione sul lead genera un'activity. Promemoria email (categoria **servizio**) al referente quando mancano `reminderMinutesBefore` minuti, anti-duplicato in `appointment_reminders` (bucket `upcoming`); il trigger è manuale o via scheduler (come per le sequenze, vedi P13). Il calendario mensile (`/api/v1/calendar/events` e `/upcoming`) include gli appuntamenti con `type: "appointment"`. UI in `frontend/app/[locale]/crm/agenda/`: vista **settimana/giorno** con griglia oraria 08–20, creazione cliccando una fascia vuota, dialog di modifica con azioni concludi / no-show / annulla, selettore lead e utenti, invio promemoria manuale. Test: `tests/test_appointments.py` (12), `frontend/test/hooks/useAppointments.test.tsx` (5), `frontend/test/components/AgendaPage.test.tsx` (4). |
+| F16 | Entità `appointments` (titolo, descrizione, lead/deal, intervallo `startTime`–`endTime`, tipo `call/video/in_person`, luogo, partecipanti, referente `assignedTo`, `reminderMinutesBefore`, note). Stati: `scheduled` → `completed` / `no_show` / `cancelled` (transizioni ammesse solo da `scheduled`, altrimenti 409). API `/api/v1/appointments` — `GET` (intervallo `start`/`end` + filtri `assignedTo`/`status`/`leadId`), `POST`, `GET/PATCH /{id}`, `POST /{id}/cancel|complete` (`{noShow}`), più `POST /reminders/send` e `GET /reminders`. Ogni azione sul lead genera un'activity. Promemoria email (categoria **servizio**) al referente quando mancano `reminderMinutesBefore` minuti, anti-duplicato in `appointment_reminders` (bucket `upcoming`); il trigger è lo scheduler in-process (P13) oppure manuale da `/api/v1/appointments/reminders/send`. Il calendario mensile (`/api/v1/calendar/events` e `/upcoming`) include gli appuntamenti con `type: "appointment"`. UI in `frontend/app/[locale]/crm/agenda/`: vista **settimana/giorno** con griglia oraria 08–20, creazione cliccando una fascia vuota, dialog di modifica con azioni concludi / no-show / annulla, selettore lead e utenti, invio promemoria manuale. Test: `tests/test_appointments.py` (12), `frontend/test/hooks/useAppointments.test.tsx` (5), `frontend/test/components/AgendaPage.test.tsx` (4). |
 
 **Da sapere su F16:**
 - Il promemoria parte per ogni appuntamento `scheduled` il cui momento di preavviso è già trascorso e che inizia ancora in futuro; la ripianificazione (PATCH di `startTime`) non resetta l'anti-duplicato, quindi per un nuovo promemoria serve `force` o una riga nuova. Da valutare se serve il reset.
@@ -197,7 +208,6 @@ Funzione **fuori dalla roadmap lead generation** (F1–F15), richiesta come F16.
 |---|---|---|
 | P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
 | P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede. | `enrichment_service.py:96,322` |
-| P13 | **Nessuna pianificazione trovata per le sequenze.** L'handler esiste, ma gli script di infrastruttura del repository non creano un job Cloud Scheduler. Senza client Cloud Tasks, `enqueue_task` risponde `True` senza eseguire nulla. | `handlers.py`, `cloud_tasks.py` |
 | P14 | **Configurazione del deploy incompleta.** Le pipeline non passano al backend `APOLLO_API_KEY` né le chiavi LLM. | `cloudbuild.yaml`, `scripts/deploy.sh` |
 | P15 | **Indirizzo del backend errato nel frontend su Cloud Run.** Next.js fissa i `rewrites` durante la build: l'indirizzo è stato trovato nel manifest dell'immagine Docker. Le pipeline passano `BACKEND_URL` solo all'avvio, quindi l'immagine userebbe `localhost:8088`. Anche i form usano `localhost:8000` se manca `NEXT_PUBLIC_API_URL`. Il Dockerfile ora accetta entrambi come argomenti di build: **vanno aggiunti alle pipeline**. Non verificato su Cloud Run. | `cloudbuild.yaml`, `cloudbuild-frontend.yaml`, `scripts/deploy.sh` |
 | P16 | **Email degli utenti non univoca nel database.** `init_db.py` crea prima un indice normale `email_1`. La creazione di quello univoco fallisce per il nome già usato e genera solo un avviso. Riprodotto in Docker. Prima della correzione, cercare eventuali duplicati. | `init_db.py` |

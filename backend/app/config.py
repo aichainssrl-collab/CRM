@@ -80,6 +80,14 @@ class Settings(BaseSettings):
     # così gli handler interni non accettano token Bearer qualunque.
     DEBUG: bool = False
 
+    # Scheduler in-process (P13): sequenze e promemoria.
+    SCHEDULER_ENABLED: bool = True
+    SCHEDULER_TICK_SECONDS: int = 60
+    # Almeno ogni ora per le sequenze: la chiave di idempotenza Resend copre 24h.
+    SCHEDULER_SEQUENCES_INTERVAL: int = 900
+    SCHEDULER_TASK_REMINDERS_INTERVAL: int = 3600
+    SCHEDULER_APPOINTMENT_REMINDERS_INTERVAL: int = 900
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

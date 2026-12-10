@@ -34,6 +34,19 @@ app = FastAPI(
 
 
 @app.on_event("startup")
+async def start_scheduler() -> None:
+    """P13: scheduler periodico sequenze e promemoria (disattivabile via env)."""
+    from app.services import scheduler_service
+    scheduler_service.start()
+
+
+@app.on_event("shutdown")
+async def stop_scheduler() -> None:
+    from app.services import scheduler_service
+    await scheduler_service.stop()
+
+
+@app.on_event("startup")
 async def seed_agent_skills() -> None:
     """Seed skill e goal agent default all'avvio (idempotente)."""
     try:

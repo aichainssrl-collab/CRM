@@ -1,7 +1,7 @@
 """
 Audit Log, System Stats, Saved Filters & LLM Settings API — /api/v1/admin/
 """
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional
 from app.deps import require_sales, require_admin, UserRecord
@@ -205,3 +205,24 @@ async def _probe_llm(overrides: dict) -> dict:
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
+
+
+# —— Scheduler (P13) —————————————————————————————————————————————————————————————————
+
+@router.get("/scheduler")
+async def scheduler_status(user: UserRecord = Depends(require_admin)):
+    from app.services import scheduler_service
+    return {"jobs": await scheduler_service.get_status()}
+
+
+@router.post("/scheduler/{job}/run")
+async def scheduler_run_job(
+    job: str,
+    force: bool = Query(False),
+    user: UserRecord = Depends(require_admin),
+):
+    from app.services import scheduler_service
+    try:
+        return await scheduler_service.run_job_now(job, force=force)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Job sconosciuto")
