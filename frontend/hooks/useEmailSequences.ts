@@ -34,6 +34,7 @@ export interface EmailSequence {
   description: string;
   steps: SequenceStep[];
   isActive: boolean;
+  requiresApproval?: boolean;
   enrollments: Enrollment[];
   createdBy: string;
   createdAt: string;
@@ -66,7 +67,7 @@ export function useEmailSequence(id: string | null) {
 export function useCreateEmailSequence() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; description?: string; steps: SequenceStep[] }) => {
+    mutationFn: async (data: { name: string; description?: string; steps: SequenceStep[]; requiresApproval?: boolean }) => {
       return apiFetch("/api/v1/email-sequences/", { method: "POST", body: JSON.stringify(data) });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["email-sequences"] }),
@@ -77,7 +78,7 @@ export function useCreateEmailSequence() {
 export function useUpdateEmailSequence() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<{ name: string; description: string; steps: SequenceStep[] }> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<{ name: string; description: string; steps: SequenceStep[]; requiresApproval: boolean }> }) => {
       return apiFetch(`/api/v1/email-sequences/${id}`, { method: "PATCH", body: JSON.stringify(data) });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["email-sequences"] }),

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { toast } from "sonner";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -24,11 +26,13 @@ import {
   useEnrollmentAction,
   type EmailSequence, type SequenceStep,
 } from "@/hooks/useEmailSequences";
+import { useEmailOutbox } from "@/hooks/useEmailOutbox";
 import { useLeads } from "@/hooks/useLeads";
+import { Link } from "@/i18n/navigation";
 import {
   Mail, Plus, Play, Pause, Trash2, MoreHorizontal,
-  Users, Clock, CheckCircle2, XCircle, Send, Loader2,
-  ChevronRight, ChevronDown, Edit, UserPlus,
+  Users, Clock, CheckCircle2, Send, Loader2,
+  ChevronRight, ChevronDown, Edit, UserPlus, Inbox,
 } from "lucide-react";
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -38,6 +42,15 @@ function formatDate(iso: string | null) {
   catch { return iso; }
 }
 
+function formatDateTime(iso: string | null) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString("it-IT", {
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+    });
+  } catch { return iso; }
+}
+
 const STATUS_STYLES: Record<string, string> = {
   active: "bg-success/10 text-success",
   paused: "bg-warning/10 text-warning",
@@ -45,19 +58,13 @@ const STATUS_STYLES: Record<string, string> = {
   unsubscribed: "bg-destructive/10 text-destructive",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  active: "Attiva",
-  paused: "In pausa",
-  completed: "Completata",
-  unsubscribed: "Disiscritto",
-};
-
 // ── Step Editor Row ───────────────────────────────────────────
-function StepEditor({ step, index, onChange, onRemove }: {
+function StepEditor({ step, index, onChange, onRemove, t }: {
   step: SequenceStep;
   index: number;
   onChange: (s: SequenceStep) => void;
   onRemove: () => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   return (
     <div className="rounded-lg border p-4 space-y-3">
@@ -66,7 +73,7 @@ function StepEditor({ step, index, onChange, onRemove }: {
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
             {index + 1}
           </div>
-          <span className="text-sm font-medium">Step {index + 1}</span>
+          <span className="text-sm font-medium">{t("stepLabel")} {index + 1}</span>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={onRemove}>
           <Trash2 className="h-3.5 w-3.5" />
@@ -74,15 +81,15 @@ function StepEditor({ step, index, onChange, onRemove }: {
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
         <div className="space-y-1">
-          <Label className="text-xs">Oggetto</Label>
+          <Label className="text-xs">{t("subject")}</Label>
           <Input
             value={step.subject}
             onChange={(e) => onChange({ ...step, subject: e.target.value })}
-            placeholder="Oggetto email..."
+            placeholder={t("subjectPlaceholder")}
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Ritardo (gg)</Label>
+          <Label className="text-xs">{t("delayDays")}</Label>
           <Input
             type="number"
             min={0}
@@ -93,7 +100,7 @@ function StepEditor({ step, index, onChange, onRemove }: {
         </div>
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Corpo HTML</Label>
+        <Label className="text-xs">{t("bodyHtml")}</Label>
         <Textarea
           value={step.bodyHtml}
           onChange={(e) => onChange({ ...step, bodyHtml: e.target.value })}
@@ -107,12 +114,14 @@ function StepEditor({ step, index, onChange, onRemove }: {
 }
 
 // ── Sequence Card ─────────────────────────────────────────────
-function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
+function SequenceCard({ seq, outboxPending, onEdit, onDelete, onToggle, onEnroll, t }: {
   seq: EmailSequence;
+  outboxPending: number;
   onEdit: () => void;
   onDelete: () => void;
   onToggle: (active: boolean) => void;
   onEnroll: () => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const [showEnrollments, setShowEnrollments] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -128,16 +137,26 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-base truncate">{seq.name}</h3>
               <Badge variant={seq.isActive ? "default" : "secondary"} className="text-[10px] shrink-0">
-                {seq.isActive ? "Attiva" : "Inattiva"}
+                {seq.isActive ? t("active") : t("inactive")}
               </Badge>
+              <Badge variant="outline" className="text-[10px] shrink-0">
+                {seq.requiresApproval === false ? t("autoSendBadge") : t("approvalBadge")}
+              </Badge>
+              {outboxPending > 0 && (
+                <Link href="/crm/outbox" className="shrink-0">
+                  <Badge className="text-[10px] gap-1 cursor-pointer">
+                    <Inbox className="h-3 w-3" /> {t("outboxPending", { count: outboxPending })}
+                  </Badge>
+                </Link>
+              )}
             </div>
             <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">{seq.description}</p>
             <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
-                <Mail className="h-3 w-3" /> {seq.steps.length} step
+                <Mail className="h-3 w-3" /> {seq.steps.length} {t("steps")}
               </span>
               <span className="flex items-center gap-1">
-                <Users className="h-3 w-3" /> {stats?.total ?? seq.enrollments?.length ?? 0} iscritti
+                <Users className="h-3 w-3" /> {stats?.total ?? seq.enrollments?.length ?? 0} {t("enrolled")}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {formatDate(seq.createdAt)}
@@ -151,26 +170,26 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onEnroll}>
                 <UserPlus className="mr-2 h-4 w-4" />
-                Iscrivi Lead
+                {t("enrollLead")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit}>
                 <Edit className="mr-2 h-4 w-4" />
-                Modifica
+                {t("editSequence")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onToggle(!seq.isActive)}>
                 {seq.isActive ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-                {seq.isActive ? "Disattiva" : "Attiva"}
+                {seq.isActive ? t("deactivate") : t("activate")}
               </DropdownMenuItem>
               {!confirmDelete ? (
                 <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Elimina
+                  {t("delete")}
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem variant="destructive" onClick={() => { onDelete(); setConfirmDelete(false); }}>
                   <CheckCircle2 className="mr-2 h-4 w-4" />
-                  Conferma eliminazione
+                  {t("confirmDelete")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -182,19 +201,19 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
           <div className="mt-4 flex gap-2">
             <div className="flex-1 rounded-md bg-success/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-success">{stats.active}</p>
-              <p className="text-[10px] text-muted-foreground">Attivi</p>
+              <p className="text-[10px] text-muted-foreground">{t("statsActive")}</p>
             </div>
             <div className="flex-1 rounded-md bg-info/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-info">{stats.completed}</p>
-              <p className="text-[10px] text-muted-foreground">Completati</p>
+              <p className="text-[10px] text-muted-foreground">{t("statsCompleted")}</p>
             </div>
             <div className="flex-1 rounded-md bg-warning/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-warning">{stats.paused}</p>
-              <p className="text-[10px] text-muted-foreground">In pausa</p>
+              <p className="text-[10px] text-muted-foreground">{t("statsPaused")}</p>
             </div>
             <div className="flex-1 rounded-md bg-muted px-3 py-2 text-center">
               <p className="text-lg font-bold">{stats.completionRate}%</p>
-              <p className="text-[10px] text-muted-foreground">Tasso</p>
+              <p className="text-[10px] text-muted-foreground">{t("statsRate")}</p>
             </div>
           </div>
         )}
@@ -222,7 +241,7 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               {showEnrollments ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-              {seq.enrollments.length} iscrizioni
+              {seq.enrollments.length} {t("enrollments")}
             </button>
             {showEnrollments && (
               <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto">
@@ -234,26 +253,29 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium">{en.leadName || en.leadEmail}</p>
                       <p className="text-[10px] text-muted-foreground">
-                        Step {en.currentStep + 1}/{seq.steps.length}
+                        {t("stepProgress", { current: en.currentStep + 1, total: seq.steps.length })}
+                        {en.status === "active" && en.nextSendAt && (
+                          <> · {t("nextSend")} {formatDateTime(en.nextSendAt)}</>
+                        )}
                       </p>
                     </div>
                     <Badge className={`text-[9px] ${STATUS_STYLES[en.status] || ""}`} variant="secondary">
-                      {STATUS_LABELS[en.status] || en.status}
+                      {t(`status.${en.status}`)}
                     </Badge>
                     {en.status === "active" && (
                       <div className="flex gap-0.5">
-                        <Button variant="ghost" size="icon" className="h-6 w-6" title="Avanza step"
+                        <Button variant="ghost" size="icon" className="h-6 w-6" title={t("advanceStep")}
                           onClick={() => enrollAction.mutate({ sequenceId: seq.id, enrollmentId: en.id, action: "advance" })}>
                           <Send className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" title="Pausa"
+                        <Button variant="ghost" size="icon" className="h-6 w-6" title={t("pause")}
                           onClick={() => enrollAction.mutate({ sequenceId: seq.id, enrollmentId: en.id, action: "pause" })}>
                           <Pause className="h-3 w-3" />
                         </Button>
                       </div>
                     )}
                     {en.status === "paused" && (
-                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Riprendi"
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title={t("resume")}
                         onClick={() => enrollAction.mutate({ sequenceId: seq.id, enrollmentId: en.id, action: "resume" })}>
                         <Play className="h-3 w-3" />
                       </Button>
@@ -273,32 +295,39 @@ function SequenceCard({ seq, onEdit, onDelete, onToggle, onEnroll }: {
 export default function EmailSequencesPage() {
   const t = useTranslations("emailSequences");
   const { data: sequences, isLoading } = useEmailSequences();
+  const { data: outboxData } = useEmailOutbox("pending");
+  const { data: leads = [] } = useLeads();
   const createSeq = useCreateEmailSequence();
   const updateSeq = useUpdateEmailSequence();
   const deleteSeq = useDeleteEmailSequence();
   const toggleSeq = useToggleEmailSequence();
   const enrollLead = useEnrollLead();
 
-  // Create/Edit dialog
   const [editOpen, setEditOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
-  const [steps, setSteps] = useState<SequenceStep[]>([
-    { subject: "", bodyHtml: "", delayDays: 0 },
-  ]);
-
-  // Enroll dialog
+  const [steps, setSteps] = useState<SequenceStep[]>([{ subject: "", bodyHtml: "", delayDays: 0 }]);
+  const [requiresApproval, setRequiresApproval] = useState(true);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [enrollSeqId, setEnrollSeqId] = useState<string | null>(null);
   const [enrollLeadId, setEnrollLeadId] = useState("");
-  const { data: leads = [] } = useLeads({ limit: 200 });
+
+  // Conteggio email in outbox per sequenza (badge F14)
+  const outboxBySeq = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of outboxData?.items ?? []) {
+      if (item.sequenceId) map[item.sequenceId] = (map[item.sequenceId] || 0) + 1;
+    }
+    return map;
+  }, [outboxData]);
 
   function openCreate() {
     setEditingId(null);
     setName("");
     setDesc("");
     setSteps([{ subject: "", bodyHtml: "", delayDays: 0 }]);
+    setRequiresApproval(true);
     setEditOpen(true);
   }
 
@@ -307,6 +336,7 @@ export default function EmailSequencesPage() {
     setName(seq.name);
     setDesc(seq.description);
     setSteps(seq.steps.map(s => ({ ...s })));
+    setRequiresApproval(seq.requiresApproval !== false);
     setEditOpen(true);
   }
 
@@ -323,20 +353,28 @@ export default function EmailSequencesPage() {
   }
 
   async function handleSave() {
-    const data = { name, description: desc, steps };
-    if (editingId) {
-      await updateSeq.mutateAsync({ id: editingId, data });
-    } else {
-      await createSeq.mutateAsync(data);
+    const data = { name, description: desc, steps, requiresApproval };
+    try {
+      if (editingId) {
+        await updateSeq.mutateAsync({ id: editingId, data });
+      } else {
+        await createSeq.mutateAsync(data);
+      }
+      setEditOpen(false);
+    } catch (e) {
+      toast.error(t("error"), { description: String(e) });
     }
-    setEditOpen(false);
   }
 
   async function handleEnroll() {
     if (!enrollSeqId || !enrollLeadId) return;
-    await enrollLead.mutateAsync({ sequenceId: enrollSeqId, leadId: enrollLeadId });
-    setEnrollOpen(false);
-    setEnrollLeadId("");
+    try {
+      await enrollLead.mutateAsync({ sequenceId: enrollSeqId, leadId: enrollLeadId });
+      setEnrollOpen(false);
+      setEnrollLeadId("");
+    } catch (e) {
+      toast.error(t("error"), { description: String(e) });
+    }
   }
 
   return (
@@ -344,14 +382,12 @@ export default function EmailSequencesPage() {
       {/* Header */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="page-title">Email Sequences</h1>
-          <p className="text-sm text-muted-foreground">
-            Drip campaign automatiche — crea, attiva e monitora le tue sequenze email
-          </p>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("subtitleFull")}</p>
         </div>
         <Button size="sm" className="gap-1.5" onClick={openCreate}>
           <Plus className="h-3.5 w-3.5" />
-          Nuova Sequenza
+          {t("newSequence")}
         </Button>
       </div>
 
@@ -365,14 +401,12 @@ export default function EmailSequencesPage() {
           <CardContent className="flex flex-col items-center justify-center py-16 gap-4">
             <Mail className="h-12 w-12 text-muted-foreground/25" />
             <div className="text-center">
-              <p className="text-lg font-medium">Nessuna sequenza email</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Crea la tua prima drip campaign per automatizzare il nurturing dei lead
-              </p>
+              <p className="text-lg font-medium">{t("noSequences")}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t("noSequencesDesc")}</p>
             </div>
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4 mr-1.5" />
-              Crea Prima Sequenza
+              {t("createFirst")}
             </Button>
           </CardContent>
         </Card>
@@ -382,6 +416,8 @@ export default function EmailSequencesPage() {
             <SequenceCard
               key={seq.id}
               seq={seq}
+              outboxPending={outboxBySeq[seq.id] || 0}
+              t={t}
               onEdit={() => openEdit(seq)}
               onDelete={() => deleteSeq.mutate(seq.id)}
               onToggle={(active) => toggleSeq.mutate({ id: seq.id, active })}
@@ -395,25 +431,39 @@ export default function EmailSequencesPage() {
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Modifica Sequenza" : "Nuova Sequenza"}</DialogTitle>
-            <DialogDescription>
-              Configura i passaggi email. Usa {"{firstName}"} e {"{company}"} per personalizzare.
-            </DialogDescription>
+            <DialogTitle>{editingId ? t("editSequence") : t("newSequence")}</DialogTitle>
+            <DialogDescription>{t("dialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Nome</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Welcome Playbook" />
+              <Label htmlFor="seq-name">{t("name")}</Label>
+              <Input id="seq-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("namePlaceholder")} />
             </div>
             <div className="space-y-2">
-              <Label>Descrizione</Label>
-              <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Descrizione opzionale" />
+              <Label htmlFor="seq-desc">{t("description")}</Label>
+              <Input id="seq-desc" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t("descriptionPlaceholder")} />
             </div>
+
+            {/* F14: approvazione obbligatoria vs invio automatico */}
+            <div className="flex items-start gap-3 rounded-lg border p-3">
+              <Checkbox
+                id="seq-requires-approval"
+                checked={requiresApproval}
+                onCheckedChange={(v) => setRequiresApproval(v === true)}
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="seq-requires-approval" className="text-sm font-medium">
+                  {t("requiresApproval")}
+                </Label>
+                <p className="text-xs text-muted-foreground">{t("requiresApprovalHint")}</p>
+              </div>
+            </div>
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <Label>Email Steps</Label>
+                <Label>{t("steps")}</Label>
                 <Button variant="outline" size="sm" onClick={addStep}>
-                  <Plus className="h-3 w-3 mr-1" /> Step
+                  <Plus className="h-3 w-3 mr-1" /> {t("addStep")}
                 </Button>
               </div>
               {steps.map((step, i) => (
@@ -421,22 +471,21 @@ export default function EmailSequencesPage() {
                   key={i}
                   step={step}
                   index={i}
+                  t={t}
                   onChange={(s) => updateStep(i, s)}
                   onRemove={() => removeStep(i)}
                 />
               ))}
               {steps.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  Nessuno step. Aggiungi almeno un'email.
-                </p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t("noSteps")}</p>
               )}
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>Annulla</Button>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>{t("cancel")}</Button>
             <Button onClick={handleSave} disabled={!name || steps.length === 0 || createSeq.isPending || updateSeq.isPending}>
               {(createSeq.isPending || updateSeq.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Salva
+              {t("save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -446,19 +495,17 @@ export default function EmailSequencesPage() {
       <Dialog open={enrollOpen} onOpenChange={setEnrollOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Iscrivi Lead alla Sequenza</DialogTitle>
-            <DialogDescription>
-              Il lead riceverà le email della sequenza secondo i ritardi configurati
-            </DialogDescription>
+            <DialogTitle>{t("enrollTitle")}</DialogTitle>
+            <DialogDescription>{t("enrollDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>Seleziona Lead</Label>
+            <Label>{t("selectLead")}</Label>
             <select
               value={enrollLeadId}
               onChange={(e) => setEnrollLeadId(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
-              <option value="">— Seleziona un lead —</option>
+              <option value="">{t("selectLeadPlaceholder")}</option>
               {leads.map((lead) => (
                 <option key={lead.id} value={lead.id}>
                   {lead.firstName} {lead.lastName} ({lead.email})
@@ -467,10 +514,10 @@ export default function EmailSequencesPage() {
             </select>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEnrollOpen(false)}>Annulla</Button>
+            <Button variant="outline" onClick={() => setEnrollOpen(false)}>{t("cancel")}</Button>
             <Button onClick={handleEnroll} disabled={!enrollLeadId || enrollLead.isPending}>
               {enrollLead.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <UserPlus className="h-4 w-4 mr-2" />}
-              Iscrivi
+              {t("enroll")}
             </Button>
           </DialogFooter>
         </DialogContent>
