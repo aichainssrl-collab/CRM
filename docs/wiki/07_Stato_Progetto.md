@@ -21,7 +21,7 @@
 |---|---|
 | Backend | 30 moduli router, API sotto `/api/v1`, handler interni sotto `/tasks/handlers` |
 | Frontend | 21 sezioni CRM più la dashboard, in italiano e inglese; form pubblici. La pagina report (`crm/reports`) ha KPI, grafici, generazione selettiva (funnel/velocity/performance/forecast/narrativa), invio email e **vista dettaglio** dei report salvati |
-| CRM | Lead, deal, task, attività, calendario, appuntamenti (agenda), prenotazioni, utenti. Pagina lead con selezione multipla e azioni di massa: arricchimento, eliminazione, **assegnazione referente** e **cambio stato pipeline**. Calendario mese con legenda completa (task, demo, deal, appuntamenti), orari, link all'agenda e alle pagine di gestione |
+| CRM | Lead, deal, task, attività, calendario, appuntamenti (agenda), prenotazioni, utenti. Pagina lead con selezione multipla e azioni di massa: arricchimento, eliminazione, **assegnazione referente** e **cambio stato pipeline**. Calendario mese con legenda completa (task, demo, deal, appuntamenti), orari, link all'agenda e alle pagine di gestione. Impostazioni con cambio/reset password (tab Sicurezza) e stato sistema (tab Integrazioni: bounce rate e sospensione marketing F2, scheduler P13) |
 | Commerciale | Prodotti, proposte e fatture (PDF), workflow, sequenze e template email |
 | Marketing | Contenuti, agente marketing, Meta Ads, Apollo (mock senza chiave), competitor |
 | Comunicazioni | Inbox WhatsApp (mock senza credenziali), notifiche. **Non esiste un'inbox email** |

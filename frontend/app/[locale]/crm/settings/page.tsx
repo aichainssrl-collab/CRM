@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -24,6 +25,13 @@ import { updateProfile } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { getAuthToken } from "@/lib/auth";
 import { LlmSettingsForm } from "@/components/crm/LlmSettingsForm";
+import {
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword,
+  sendPasswordResetEmail,
+} from "firebase/auth";
+import {
+  useDeliverabilityStatus, useResumeMarketing, useSchedulerStatus,
+} from "@/hooks/useSystemStatus";
 import { AgentSettingsForm } from "@/components/crm/AgentSettingsForm";
 import { AgentSkillsManager } from "@/components/crm/AgentSkillsManager";
 import { AgentGoalsManager } from "@/components/crm/AgentGoalsManager";
@@ -38,6 +46,17 @@ export default function SettingsPage() {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarURL, setAvatarURL] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sicurezza: cambio password
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+
+  // Integrazioni: stato invii email e scheduler
+  const { data: deliverability } = useDeliverabilityStatus();
+  const resumeMarketing = useResumeMarketing();
+  const { data: scheduler } = useSchedulerStatus();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -136,6 +155,48 @@ export default function SettingsPage() {
   }
 
   const initials = [firstName[0], lastName[0]].filter(Boolean).join("").toUpperCase() || "??";
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!auth.currentUser?.email) return;
+    if (newPw.length < 6) {
+      toast.error(t("securityForm.newPwTooShort"));
+      return;
+    }
+    if (newPw !== confirmPw) {
+      toast.error(t("securityForm.pwMismatch"));
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPw);
+      await reauthenticateWithCredential(auth.currentUser, cred);
+      await updatePassword(auth.currentUser, newPw);
+      toast.success(t("securityForm.pwChanged"));
+      setCurrentPw("");
+      setNewPw("");
+      setConfirmPw("");
+    } catch (err) {
+      const code = (err as { code?: string }).code || "";
+      toast.error(t("securityForm.pwError"), {
+        description: code === "auth/wrong-password" || code === "auth/invalid-credential"
+          ? t("securityForm.wrongCurrent")
+          : String(err),
+      });
+    } finally {
+      setPwSaving(false);
+    }
+  }
+
+  async function handleSendReset() {
+    if (!auth.currentUser?.email) return;
+    try {
+      await sendPasswordResetEmail(auth, auth.currentUser.email);
+      toast.success(t("securityForm.resetSent"));
+    } catch (err) {
+      toast.error(t("securityForm.pwError"), { description: String(err) });
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-[1400px] mx-auto w-full">
@@ -279,7 +340,43 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {NAV_ITEMS.filter((n) => n.id !== "profile" && n.id !== "integrations" && n.id !== "agent" && n.id !== "skills" && n.id !== "goals").map((item) => (
+          <TabsContent value="security">
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("security")}</CardTitle>
+                <CardDescription>{t("securityDesc")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <form onSubmit={handleChangePassword} className="space-y-3 max-w-sm">
+                  <div className="space-y-1">
+                    <Label htmlFor="cur-pw">{t("securityForm.current")}</Label>
+                    <Input id="cur-pw" type="password" value={currentPw}
+                      onChange={(e) => setCurrentPw(e.target.value)} autoComplete="current-password" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-pw">{t("securityForm.new")}</Label>
+                    <Input id="new-pw" type="password" value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)} autoComplete="new-password" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="conf-pw">{t("securityForm.confirm")}</Label>
+                    <Input id="conf-pw" type="password" value={confirmPw}
+                      onChange={(e) => setConfirmPw(e.target.value)} autoComplete="new-password" />
+                  </div>
+                  <Button type="submit" size="sm" disabled={pwSaving || !currentPw || !newPw || !confirmPw}>
+                    {pwSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                    {t("securityForm.change")}
+                  </Button>
+                </form>
+                <div className="rounded-lg border p-3 flex items-center justify-between gap-3 max-w-sm">
+                  <p className="text-xs text-muted-foreground">{t("securityForm.resetHint")}</p>
+                  <Button variant="outline" size="sm" onClick={handleSendReset}>{t("securityForm.sendReset")}</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {NAV_ITEMS.filter((n) => !["profile", "integrations", "agent", "skills", "goals", "security"].includes(n.id)).map((item) => (
             <TabsContent key={item.id} value={item.id}>
               <Card>
                 <CardHeader>
@@ -309,15 +406,78 @@ export default function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="integrations">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("llm.title")}</CardTitle>
-                <CardDescription>{t("llm.subtitle")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <LlmSettingsForm />
-              </CardContent>
-            </Card>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("llm.title")}</CardTitle>
+                  <CardDescription>{t("llm.subtitle")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <LlmSettingsForm />
+                </CardContent>
+              </Card>
+
+              {/* Stato invii email (F2) */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("deliverability.title")}</CardTitle>
+                  <CardDescription>{t("deliverability.subtitle")}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Badge variant={deliverability?.suspended ? "destructive" : "secondary"}>
+                      {deliverability?.suspended ? t("deliverability.suspended") : t("deliverability.active")}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {t("deliverability.rate", { rate: deliverability?.rate ?? 0 })}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {t("deliverability.sample", { total: deliverability?.total ?? 0, bounced: deliverability?.bounced ?? 0 })}
+                    </span>
+                  </div>
+                  {deliverability?.suspended && (
+                    <Button size="sm" variant="outline" disabled={resumeMarketing.isPending}
+                      onClick={async () => {
+                        try {
+                          await resumeMarketing.mutateAsync();
+                          toast.success(t("deliverability.resumed"));
+                        } catch (e) {
+                          toast.error(t("deliverability.resumeError"), { description: String(e) });
+                        }
+                      }}>
+                      {t("deliverability.resume")}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Scheduler (P13) */}
+              {scheduler?.jobs?.length ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t("scheduler.title")}</CardTitle>
+                    <CardDescription>{t("scheduler.subtitle")}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {scheduler.jobs.map((j) => (
+                      <div key={j.job} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
+                        <div>
+                          <p className="font-medium">{j.job}</p>
+                          <p className="text-muted-foreground">
+                            {t("scheduler.next")}: {j.nextRunAt ? new Date(j.nextRunAt).toLocaleString() : "—"}
+                            {" · "}
+                            {t("scheduler.last")}: {j.lastRunAt ? new Date(j.lastRunAt).toLocaleString() : "—"}
+                          </p>
+                        </div>
+                        <Badge variant={j.lastStatus === "error" ? "destructive" : "secondary"} className="text-[10px]">
+                          {j.lastStatus === "error" ? t("scheduler.error") : (j.lastStatus || t("scheduler.idle"))}
+                        </Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
           </TabsContent>
         </div>
       </Tabs>

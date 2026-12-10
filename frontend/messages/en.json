@@ -605,7 +605,41 @@
         "cancelled": "cancelled"
       }
     },
-    "agentGoalsNav": "Goals"
+    "agentGoalsNav": "Goals",
+    "securityDesc": "Manage your account password",
+    "securityForm": {
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm password",
+      "change": "Change password",
+      "newPwTooShort": "The new password must be at least 6 characters",
+      "pwMismatch": "Passwords do not match",
+      "pwChanged": "Password updated",
+      "pwError": "Error while updating",
+      "wrongCurrent": "The current password is incorrect",
+      "resetHint": "Forgot your password? Send the recovery email.",
+      "sendReset": "Send recovery email",
+      "resetSent": "Recovery email sent"
+    },
+    "deliverability": {
+      "title": "Email sending status",
+      "subtitle": "Bounce rate and marketing send suspension (F2)",
+      "suspended": "Marketing suspended",
+      "active": "Active",
+      "rate": "Bounce rate: {rate}%",
+      "sample": "Outcomes: {total} (bounces: {bounced})",
+      "resume": "Resume marketing sends",
+      "resumed": "Marketing sends resumed",
+      "resumeError": "Error while resuming"
+    },
+    "scheduler": {
+      "title": "Scheduler",
+      "subtitle": "Periodic jobs: sequences and reminders (P13)",
+      "next": "next",
+      "last": "last",
+      "error": "error",
+      "idle": "idle"
+    }
   },
   "userAdmin": {
     "title": "User Management",

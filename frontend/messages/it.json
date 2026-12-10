@@ -605,7 +605,41 @@
         "cancelled": "annullato"
       }
     },
-    "agentGoalsNav": "Goal"
+    "agentGoalsNav": "Goal",
+    "securityDesc": "Gestisci la password del tuo account",
+    "securityForm": {
+      "current": "Password attuale",
+      "new": "Nuova password",
+      "confirm": "Conferma password",
+      "change": "Cambia password",
+      "newPwTooShort": "La nuova password deve avere almeno 6 caratteri",
+      "pwMismatch": "Le password non coincidono",
+      "pwChanged": "Password aggiornata",
+      "pwError": "Errore durante l'aggiornamento",
+      "wrongCurrent": "La password attuale non è corretta",
+      "resetHint": "Hai dimenticato la password? Invia l'email di recupero.",
+      "sendReset": "Invia email di recupero",
+      "resetSent": "Email di recupero inviata"
+    },
+    "deliverability": {
+      "title": "Stato invii email",
+      "subtitle": "Bounce rate e sospensione degli invii marketing (F2)",
+      "suspended": "Marketing sospeso",
+      "active": "Attivo",
+      "rate": "Bounce rate: {rate}%",
+      "sample": "Esiti: {total} (rimbalzi: {bounced})",
+      "resume": "Riattiva invii marketing",
+      "resumed": "Invii marketing riattivati",
+      "resumeError": "Errore durante la riattivazione"
+    },
+    "scheduler": {
+      "title": "Scheduler",
+      "subtitle": "Job periodici: sequenze e promemoria (P13)",
+      "next": "prossimo",
+      "last": "ultimo",
+      "error": "errore",
+      "idle": "in attesa"
+    }
   },
   "userAdmin": {
     "title": "Gestione Utenti",
