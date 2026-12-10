@@ -183,6 +183,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 **Da sapere su P13:**
 - Gli handler interni `/tasks/handlers/...` (Cloud Tasks/Scheduler) restano disponibili per trigger esterni, ma non servono più al funzionamento quotidiano: senza client Cloud Tasks `enqueue_task` resta un no-op e non tocca questi job.
 - In produzione con più istanze Cloud Run il lock Mongo evita i doppi invii; con una sola istanza il comportamento è identico.
+- Test end-to-end del flusso sequenze + promemoria in `tests/test_e2e_sequences_reminders.py`: MongoDB reale e servizi reali (sequenze, outbox, risposte, suppression, scheduler), simulato solo il trasporto email. Copre iscrizione → tutti gli step → completamento, approvazione outbox, stop alla risposta con opt-out, retry su invio fallito, promemoria task e appuntamenti via scheduler con anti-duplicato, tick completo con più job insieme.
 - **`enqueue_task` senza Cloud Tasks non è più un no-op**: il job viene eseguito in-process (`app/tasks/jobs.py`, condiviso con gli handler HTTP) con la stessa semantica fire-and-forget della coda — score, welcome email, processamento form e arricchimento funzionano anche in locale e in Docker senza GCP. Con il client Cloud Tasks il comportamento è invariato. Test in `tests/test_cloud_tasks.py`.
 
 ### ✅ Fatto: F16 gestione appuntamenti e agenda (2026-12-05)
