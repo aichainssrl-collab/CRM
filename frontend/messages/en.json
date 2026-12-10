@@ -1194,5 +1194,20 @@
     "rescheduled": "Appointment rescheduled",
     "dragHint": "Drag an appointment to another slot to reschedule it",
     "navigate": "navigate"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Tasks, demos, deal deadlines and appointments in one calendar",
+    "goToAgenda": "Open agenda",
+    "legendTask": "Tasks",
+    "legendDemo": "Demos",
+    "legendDeal": "Deal deadlines",
+    "legendAppointment": "Appointments",
+    "selectedDay": "{day} {month}",
+    "selectDay": "Select a day",
+    "eventsCount": "{count, plural, one {# event} other {# events}}",
+    "clickDay": "Click a day to see the details",
+    "noEvents": "No events for this day",
+    "noDay": "No day selected"
   }
 }

@@ -1194,5 +1194,20 @@
     "rescheduled": "Appuntamento spostato",
     "dragHint": "Trascina un appuntamento su un'altra fascia per spostarlo",
     "navigate": "naviga"
+  },
+  "calendar": {
+    "title": "Calendario",
+    "subtitle": "Task, demo, scadenze deal e appuntamenti in un unico calendario",
+    "goToAgenda": "Apri agenda",
+    "legendTask": "Task",
+    "legendDemo": "Demo",
+    "legendDeal": "Scadenze Deal",
+    "legendAppointment": "Appuntamenti",
+    "selectedDay": "{day} {month}",
+    "selectDay": "Seleziona un giorno",
+    "eventsCount": "{count, plural, one {# evento} other {# eventi}}",
+    "clickDay": "Clicca un giorno per vedere i dettagli",
+    "noEvents": "Nessun evento per questo giorno",
+    "noDay": "Nessun giorno selezionato"
   }
 }
