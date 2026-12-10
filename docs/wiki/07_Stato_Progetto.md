@@ -1,7 +1,7 @@
 # 07 Stato del progetto
 
 > **Verificato il:** 2026-12-01 · **Commit:** `ef89687` (`main`, allineato a `origin/main`)
-> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto, `enqueue_task` con esecuzione locale senza Cloud Tasks e P17 (recupero password dalla login) risolto — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
+> **Modifiche successive:** P1–P4 corretti; progetto avviabile con Docker Compose; login locale con emulatore; F1 (lista "non contattare") e P9 (cancellazione GDPR completa) implementati; P5 (deploy/DEBUG), P6 (firma webhook WhatsApp), P7 (scraping LinkedIn rimosso), P8 (conferma agente verificata dal server), P10 (testo consensi coerente), P18 (form booking/assessment) risolti; F2 (rimbalzi e reclami), F4 (controllo pre-invio), F14 (outbox con approvazione) e F15 (gestione risposte) implementate con relative UI; **F16** (gestione appuntamenti e agenda, fuori dalla roadmap lead-gen) implementata; P13 (pianificazione sequenze e promemoria) risolto, `enqueue_task` con esecuzione locale senza Cloud Tasks e P11 (job email-sequence) e P17 (recupero password dalla login) risolti — vedi sezione 3. Corretto anche un errore di build: le costanti di consenso esportate dalle page dei form non sono un campo valido per le page Next (rimosso `export`).
 >
 > Questa pagina fotografa lo stato del progetto. Se contraddice un vecchio elenco di task, vale questa pagina. Se contraddice il codice, vale il codice: aggiornare la pagina.
 
@@ -174,6 +174,12 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 - In produzione va attivato su Resend il webhook `email.received` sullo stesso endpoint `https://<backend>/api/v1/webhooks/resend`; il corpo si recupera via API quindi serve una `RESEND_API_KEY` valida. Con la chiave finta/mock il corpo non viene recuperato e la classificazione usa il solo oggetto.
 - UI in `frontend/app/[locale]/crm/email-replies/`: lista con filtri per classificazione, badge "da umano", dettaglio con estratto e link alla scheda lead. Manca un'unica inbox (email + WhatsApp).
 
+### ✅ Risolto: P11 job email-sequence (2026-12-05)
+
+| ID | Correzione |
+|---|---|
+| P11 | `send_sequence_email` non era più un placeholder che crashava (`db` richiesto e mai passato): ora consegna davvero lo step di sequenza al lead passando da `email_sequence_service._deliver_step`, unico punto di invio — quindi valgono dedup, opt-out, suppression, outbox (F14) e retry (P4). Parametri: `lead_id`, `sequence` (id), `step` (indice, default 0). Ritorna False se la sequenza non esiste, il lead non è iscritto o lo step non è quello corrente. Il job `email-sequence` restituisce ora `delivered`. Test in `tests/test_send_sequence_email.py`. |
+
 ### ✅ Risolto: P17 recupero password (2026-12-05)
 
 | ID | Correzione |
@@ -213,7 +219,6 @@ Funzione **fuori dalla roadmap lead generation** (F1–F15), richiesta come F16.
 
 | ID | Problema | Dove |
 |---|---|---|
-| P11 | **Handler con argomento mancante.** `send_sequence_email` richiede `db`, che l'handler non passa: `TypeError`. La funzione è comunque un placeholder. | `handlers.py:99`, `email_service.py:88` |
 | P12 | **L'arricchimento può sovrascrivere dati.** I dati del sito, come `companySize`, vengono salvati senza controllare i valori già presenti, al contrario di quanto dichiarato. Se `robots.txt` non è leggibile, lo scraping procede. | `enrichment_service.py:96,322` |
 | P14 | **Configurazione del deploy incompleta.** Le pipeline non passano al backend `APOLLO_API_KEY` né le chiavi LLM. | `cloudbuild.yaml`, `scripts/deploy.sh` |
 | P15 | **Indirizzo del backend errato nel frontend su Cloud Run.** Next.js fissa i `rewrites` durante la build: l'indirizzo è stato trovato nel manifest dell'immagine Docker. Le pipeline passano `BACKEND_URL` solo all'avvio, quindi l'immagine userebbe `localhost:8088`. Anche i form usano `localhost:8000` se manca `NEXT_PUBLIC_API_URL`. Il Dockerfile ora accetta entrambi come argomenti di build: **vanno aggiunti alle pipeline**. Non verificato su Cloud Run. | `cloudbuild.yaml`, `cloudbuild-frontend.yaml`, `scripts/deploy.sh` |

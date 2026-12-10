@@ -60,12 +60,12 @@ async def process_form_submission(payload: dict) -> dict:
 async def email_sequence_job(payload: dict) -> dict:
     from app.services.email_service import send_sequence_email
 
-    await send_sequence_email(
+    delivered = await send_sequence_email(
         lead_id=payload["lead_id"],
         sequence=payload["sequence"],
         step=payload.get("step", 0),
     )
-    return {"success": True}
+    return {"success": True, "delivered": delivered}
 
 
 async def enrich_lead(payload: dict) -> dict:

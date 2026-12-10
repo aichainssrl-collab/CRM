@@ -146,10 +146,33 @@ async def send_welcome_email(lead: dict) -> str | None:
     )
 
 
-async def send_sequence_email(lead_id: str, sequence: str, step: int, db) -> bool:
-    """Placeholder per sequenze drip — implementazione completa in Fase 2."""
-    logger.info(f"[SEQUENCE] lead={lead_id} sequence={sequence} step={step}")
-    return True
+async def send_sequence_email(lead_id: str, sequence: str, step: int = 0) -> bool:
+    """
+    Invia (o mette in outbox) uno step di sequenza a un lead.
+
+    `sequence` è l'id della sequenza, `step` l'indice dello step. Delega a
+    `email_sequence_service._deliver_step`, unico punto di invio: così valgono
+    dedup, opt-out, suppression, outbox (F14) e retry (P4). Ritorna True se lo
+    step è stato inviato, accodato o già inviato in precedenza.
+    """
+    from app.services import email_sequence_service as seq_service
+
+    seq = await seq_service.get_sequence(sequence)
+    if not seq:
+        logger.warning("[SEQUENCE] sequenza %s non trovata", sequence)
+        return False
+
+    enrollment = next(
+        (e for e in (seq.get("enrollments") or []) if e.get("leadId") == lead_id),
+        None,
+    )
+    if not enrollment:
+        logger.warning("[SEQUENCE] nessuna iscrizione del lead %s nella sequenza %s", lead_id, sequence)
+        return False
+
+    outcome = await seq_service._deliver_step(sequence, enrollment["id"], step)
+    logger.info("[SEQUENCE] lead=%s sequence=%s step=%s -> %s", lead_id, sequence, step, outcome)
+    return outcome in ("sent", "queued", "done")
 
 
 async def send_sales_notification(lead: dict) -> str | None:
