@@ -1062,7 +1062,13 @@
     "timeline": "Timeline",
     "step": "Step",
     "queue": "In coda",
-    "chokeNote": "All'invio passa il controllo F1/F2/F4 (opt-out, rimbalzi, pre-invio)."
+    "chokeNote": "All'invio passa il controllo F1/F2/F4 (opt-out, rimbalzi, pre-invio).",
+    "stepOf": "step {current}/{total}",
+    "openLead": "Apri la scheda lead",
+    "decision": "Decisione",
+    "decidedAt": "decisa",
+    "decidedBy": "da",
+    "sentAt": "inviata"
   },
   "emailReplies": {
     "title": "Risposte email",

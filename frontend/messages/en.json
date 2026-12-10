@@ -1062,7 +1062,13 @@
     "timeline": "Timeline",
     "step": "Step",
     "queue": "Queue",
-    "chokeNote": "Sending goes through the F1/F2/F4 checks (opt-out, bounces, pre-send)."
+    "chokeNote": "Sending goes through the F1/F2/F4 checks (opt-out, bounces, pre-send).",
+    "stepOf": "step {current}/{total}",
+    "openLead": "Open lead record",
+    "decision": "Decision",
+    "decidedAt": "decided",
+    "decidedBy": "by",
+    "sentAt": "sent"
   },
   "emailReplies": {
     "title": "Email replies",

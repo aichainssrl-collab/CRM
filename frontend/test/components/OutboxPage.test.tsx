@@ -38,24 +38,41 @@ const ITEMS = [
   },
 ];
 
+let outboxItems: Array<Record<string, unknown>> = ITEMS;
+
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, params?: Record<string, unknown>) =>
+    params ? `${key}:${JSON.stringify(params)}` : key,
 }));
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+
 vi.mock('@/hooks/useEmailOutbox', () => ({
-  useEmailOutbox: () => ({ data: { items: ITEMS, count: ITEMS.length }, isLoading: false }),
+  useEmailOutbox: () => ({ data: { items: outboxItems, count: outboxItems.length }, isLoading: false }),
   useEditOutboxItem: () => ({ mutateAsync: editAsync, isPending: false }),
   useApproveOutboxItem: () => ({ mutateAsync: approveAsync, isPending: false }),
   useRejectOutboxItem: () => ({ mutateAsync: rejectAsync, isPending: false }),
 }));
 
+vi.mock('@/hooks/useEmailSequences', () => ({
+  useEmailSequences: () => ({
+    data: [{ id: 'seq-1', name: 'Benvenuto', steps: [{}, {}] }],
+    isLoading: false,
+  }),
+}));
+
 describe('OutboxPage keyboard shortcuts (F14)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    outboxItems = ITEMS;
   });
 
   it('renders the first pending email with lead context', () => {
@@ -93,5 +110,52 @@ describe('OutboxPage keyboard shortcuts (F14)', () => {
     expect(approveAsync).not.toHaveBeenCalled();
     fireEvent.keyDown(subjectInput, { key: 'r' });
     expect(rejectAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('OutboxPage — sequenza, lead e decisione', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    outboxItems = ITEMS;
+  });
+
+  it('mostra il nome della sequenza e lo step X/Y', () => {
+    render(<OutboxPage />);
+    expect(screen.getByText(/Benvenuto/)).toBeInTheDocument();
+    expect(screen.getByText(/stepOf/)).toBeInTheDocument();
+  });
+
+  it('mostra il link alla scheda lead', () => {
+    render(<OutboxPage />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/crm/leads/lead-1');
+  });
+
+  it('per le email decise mostra il pannello della decisione', () => {
+    outboxItems = [
+      {
+        id: 'o9',
+        sequenceId: 'seq-1',
+        enrollmentId: 'enr-1',
+        stepIndex: 0,
+        leadId: 'lead-1',
+        to: 'mario@studio.it',
+        subject: 'Già inviata',
+        bodyHtml: '<p>Hi</p>',
+        status: 'sent',
+        context: {},
+        createdAt: '2026-12-05T10:00:00Z',
+        updatedAt: '2026-12-05T10:05:00Z',
+        decidedAt: '2026-12-05T10:05:00Z',
+        decidedBy: 'user-1',
+        sentAt: '2026-12-05T10:05:01Z',
+        emailId: 'em-9',
+      },
+    ];
+    render(<OutboxPage />);
+    expect(screen.getByText('decision')).toBeInTheDocument();
+    expect(screen.getByText('user-1')).toBeInTheDocument();
+    expect(screen.getByText('em-9')).toBeInTheDocument();
+    // Nessuna azione di approvazione su un'email già decisa
+    expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
   });
 });

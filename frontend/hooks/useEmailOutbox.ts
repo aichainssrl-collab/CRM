@@ -41,6 +41,8 @@ export function useEmailOutbox(status: string = "pending") {
     queryKey: ["outbox", status],
     queryFn: async () =>
       apiFetch(`/api/v1/outbox?status=${encodeURIComponent(status)}`) as Promise<OutboxList>,
+    // La coda di lavoro è condivisa: si aggiorna da sola
+    refetchInterval: status === "pending" ? 30_000 : false,
   });
 }
 

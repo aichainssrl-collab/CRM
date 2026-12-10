@@ -158,7 +158,7 @@ Corretti anche: l'errore con i lead senza azienda, il nome "None None", il blocc
 
 **Da sapere su F14:**
 - L'invio approvato registra l'invio in `email_sends` e avanza l'iscrizione come l'invio diretto; se `send_email_ex` fallisce (es. blocco F4 dopo una modifica) la email torna `pending`.
-- UI in `frontend/app/[locale]/crm/outbox/`: revisione una-alla-volta con contesto del lead accanto, anteprima in iframe sandboxed, tasti rapidi A/E/R/J/K (disattivati durante la modifica del testo). Test in `frontend/test/components/OutboxPage.test.tsx`.
+- UI in `frontend/app/[locale]/crm/outbox/`: revisione una-alla-volta con contesto del lead accanto (nome sequenza, step X/Y, link alla scheda lead), anteprima in iframe sandboxed, tasti rapidi A/E/R/J/K (disattivati durante la modifica del testo), pannello della decisione per le email già inviate/rifiutate (chi, quando, id email) e aggiornamento automatico della coda pending ogni 30s. Test in `frontend/test/components/OutboxPage.test.tsx`.
 - Il toggle `requiresApproval` è gestito anche dalla pagina sequenze (`crm/emails`): checkbox nel create/edit (default attiva, disattivabile — il backend lascia farlo solo all'admin), badge «Con approvazione»/«Invio automatico» sulle card e badge con il conteggio delle email in attesa che linka all'outbox. Resta aperto un eventuale allineamento con le approvazioni dell'agente (P8) in un'unica vista.
 
 ### ✅ Fatto: F15 gestione risposte (backend)

@@ -17,6 +17,8 @@ import {
   useRejectOutboxItem,
   type OutboxItem,
 } from "@/hooks/useEmailOutbox";
+import { useEmailSequences } from "@/hooks/useEmailSequences";
+import { Link } from "@/i18n/navigation";
 import {
   Send, Check, X, Pencil, ChevronUp, ChevronDown,
   Building2, Globe, ShieldCheck, Activity, Clock, Inbox,
@@ -24,7 +26,7 @@ import {
 
 const STATUS_TABS = ["pending", "sent", "rejected", "cancelled"] as const;
 
-function formatDate(iso: string | null) {
+function formatDate(iso: string | null | undefined) {
   if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString("it-IT", {
@@ -34,7 +36,12 @@ function formatDate(iso: string | null) {
 }
 
 // ── Pannello contesto lead (F14: azienda, fonte, verifica, segnali) ──
-function LeadContextPanel({ item, t }: { item: OutboxItem; t: (k: string) => string }) {
+function LeadContextPanel({ item, sequenceName, stepTotal, t }: {
+  item: OutboxItem;
+  sequenceName?: string;
+  stepTotal?: number;
+  t: ReturnType<typeof useTranslations>;
+}) {
   const ctx = item.context || {};
   const rows = [
     { icon: Building2, label: t("company"), value: ctx.companyName },
@@ -53,7 +60,17 @@ function LeadContextPanel({ item, t }: { item: OutboxItem; t: (k: string) => str
       <CardContent className="space-y-3">
         <div className="text-sm">
           <p className="font-medium">{item.to}</p>
-          <p className="text-xs text-muted-foreground">{t("step")} {item.stepIndex + 1}</p>
+          <p className="text-xs text-muted-foreground">
+            {sequenceName ? `${sequenceName} · ` : ""}
+            {stepTotal
+              ? t("stepOf", { current: item.stepIndex + 1, total: stepTotal })
+              : `${t("step")} ${item.stepIndex + 1}`}
+          </p>
+          {item.leadId && (
+            <Link href={`/crm/leads/${item.leadId}`} className="text-xs text-primary underline underline-offset-2">
+              {t("openLead")}
+            </Link>
+          )}
         </div>
         {rows.map((r) => (
           <div key={r.label} className="flex items-start gap-2 text-sm">
@@ -78,6 +95,12 @@ export default function OutboxPage() {
   const [draftBody, setDraftBody] = useState("");
 
   const { data, isLoading } = useEmailOutbox(status);
+  const { data: sequences } = useEmailSequences();
+  const seqById = useMemo(() => {
+    const map: Record<string, { name: string; steps: unknown[] }> = {};
+    for (const s of sequences ?? []) map[s.id] = { name: s.name, steps: s.steps ?? [] };
+    return map;
+  }, [sequences]);
   const editItem = useEditOutboxItem();
   const approveItem = useApproveOutboxItem();
   const rejectItem = useRejectOutboxItem();
@@ -296,7 +319,43 @@ export default function OutboxPage() {
           </Card>
 
           <div className="space-y-4">
-            <LeadContextPanel item={current} t={t} />
+            <LeadContextPanel
+              item={current}
+              sequenceName={seqById[current.sequenceId]?.name}
+              stepTotal={seqById[current.sequenceId]?.steps?.length}
+              t={t}
+            />
+            {current.status !== "pending" && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">{t("decision")}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1.5 text-sm">
+                  <p>
+                    <span className="text-xs text-muted-foreground">{t("decidedAt")}: </span>
+                    {formatDate(current.decidedAt)}
+                  </p>
+                  {current.decidedBy && (
+                    <p>
+                      <span className="text-xs text-muted-foreground">{t("decidedBy")}: </span>
+                      {current.decidedBy}
+                    </p>
+                  )}
+                  {current.sentAt && (
+                    <p>
+                      <span className="text-xs text-muted-foreground">{t("sentAt")}: </span>
+                      {formatDate(current.sentAt)}
+                    </p>
+                  )}
+                  {current.emailId && (
+                    <p className="truncate">
+                      <span className="text-xs text-muted-foreground">ID: </span>
+                      {current.emailId}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
             {status === "pending" && total > 1 && (
               <Card>
                 <CardContent className="py-4 space-y-2">
