@@ -194,6 +194,10 @@ deploy_backend() {
         --set-secrets=\"MONGODB_URI=mongodb-uri:latest\" \
         --set-secrets=\"META_ACCESS_TOKEN=meta-access-token:latest\" \
         --set-secrets=\"META_AD_ACCOUNT_ID=meta-ad-account-id:latest\" \
+        --set-secrets=\"APOLLO_API_KEY=apollo-api-key:latest\" \
+        --set-secrets=\"OPENAI_API_KEY=openai-api-key:latest\" \
+        --set-secrets=\"ANTHROPIC_API_KEY=anthropic-api-key:latest\" \
+        --set-secrets=\"GEMINI_API_KEY=gemini-api-key:latest\" \
         --project=\"${PROJECT_ID}\""
 
     # Recupera URL del backend deployato

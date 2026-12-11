@@ -61,3 +61,31 @@ def test_handlers_reject_fake_bearer_when_debug_is_off():
             headers={"Authorization": "Bearer qualunque-cosa"},
         )
     assert resp.status_code == 403
+
+
+def test_deploy_scripts_pass_apollo_and_llm_keys():
+    """P14: i deploy devono passare al backend APOLLO_API_KEY e le chiavi LLM."""
+    import re
+    secrets = ("APOLLO_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+    for rel in ("cloudbuild.yaml", "scripts/deploy.sh"):
+        path = REPO_ROOT / rel
+        if not path.exists():
+            pytest.skip(f"{rel} non accessibile da questo ambiente")
+        content = path.read_text(encoding="utf-8")
+        for name in secrets:
+            # Il valore viene da Secret Manager (mappatura nome-secret:latest)
+            assert re.search(r"--set-secrets=[^\s]*" + name + r"=[a-z0-9-]+:latest", content), (
+                f"{rel} non passa {name} al backend da Secret Manager (P14)"
+            )
+
+
+def test_setup_gcp_creates_apollo_and_llm_secret_placeholders():
+    """P14: setup-gcp deve creare i placeholder dei nuovi secret."""
+    path = REPO_ROOT / "scripts/setup-gcp.sh"
+    if not path.exists():
+        pytest.skip("setup-gcp.sh non accessibile da questo ambiente")
+    content = path.read_text(encoding="utf-8")
+    for secret_id in ("apollo-api-key", "openai-api-key", "anthropic-api-key", "gemini-api-key"):
+        assert f'create_secret_placeholder "{secret_id}"' in content, (
+            f"setup-gcp.sh non crea il secret '{secret_id}' (P14)"
+        )

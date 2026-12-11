@@ -158,12 +158,28 @@ create_secret_placeholder "meta-access-token" \
 create_secret_placeholder "meta-ad-account-id" \
     "Meta Ad Account ID — formato: act_XXXXXXXXX (da Ads Manager → in alto a sinistra)"
 
+create_secret_placeholder "apollo-api-key" \
+    "Apollo.io API key (opzionale: senza chiave il modulo Prospect lavora in mock)"
+
+create_secret_placeholder "openai-api-key" \
+    "OpenAI API key (opzionale: chiave LLM per narrativa report e marketing agent)"
+
+create_secret_placeholder "anthropic-api-key" \
+    "Anthropic API key (opzionale: chiave LLM alternativa a OpenAI)"
+
+create_secret_placeholder "gemini-api-key" \
+    "Gemini API key (opzionale: chiave LLM alternativa a OpenAI)"
+
 echo ""
 echo -e "${YELLOW}═══════════════════════════════════════════════════════════════${RESET}"
 echo -e "${YELLOW}  IMPORTANTE: aggiorna i secret prima del deploy!${RESET}"
 echo -e "${YELLOW}  Usa:${RESET}"
 echo -e "  echo '\$VALUE' | gcloud secrets versions add firebase-credentials --data-file=- --project=$PROJECT_ID"
 echo -e "  echo '\$VALUE' | gcloud secrets versions add resend-api-key --data-file=- --project=$PROJECT_ID"
+echo -e "  echo '\$VALUE' | gcloud secrets versions add apollo-api-key --data-file=- --project=$PROJECT_ID"
+echo -e "  echo '\$VALUE' | gcloud secrets versions add openai-api-key --data-file=- --project=$PROJECT_ID"
+echo -e "  echo '\$VALUE' | gcloud secrets versions add anthropic-api-key --data-file=- --project=$PROJECT_ID"
+echo -e "  echo '\$VALUE' | gcloud secrets versions add gemini-api-key --data-file=- --project=$PROJECT_ID"
 echo -e "  echo '\$VALUE' | gcloud secrets versions add mongodb-uri --data-file=- --project=$PROJECT_ID"
 echo -e "${YELLOW}═══════════════════════════════════════════════════════════════${RESET}"
 
