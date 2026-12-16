@@ -36,6 +36,21 @@ async def list_leads(
     )
 
 
+@router.get("/prospects")
+async def list_prospects(
+    search: Optional[str] = Query(None, description="Cerca nome, azienda, ruolo, città"),
+    segment: Optional[str] = Query(None, description="customFields.segmento"),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(50, ge=1, le=200),
+    user: UserRecord = Depends(require_sales),
+):
+    """Prospect importati in blocco (importBatch "prospect-*"). Sola lettura."""
+    service = LeadService()
+    return await service.list_prospects(
+        search=search, segment=segment, page=page, per_page=per_page,
+    )
+
+
 @router.post("", status_code=201)
 async def create_lead(
     data: LeadCreate,

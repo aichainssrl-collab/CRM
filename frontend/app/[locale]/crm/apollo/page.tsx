@@ -16,6 +16,7 @@ import {
   type ApolloProspect,
   type ApolloSearchFilters,
 } from "@/hooks/useApollo";
+import { ImportedProspectsCard } from "@/components/crm/ImportedProspectsCard";
 import { toast } from "sonner";
 import {
   Search, Download, Loader2, Users, Building2, MapPin, Briefcase,
@@ -104,6 +105,8 @@ export default function ApolloPage() {
           </Button>
         </div>
       </div>
+
+      <ImportedProspectsCard />
 
       <Card>
         <CardHeader>

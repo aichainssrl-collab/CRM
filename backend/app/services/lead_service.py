@@ -119,6 +119,51 @@ class LeadService:
         docs = await cursor.to_list(length=limit)
         return [_to_dict(d) for d in docs]
 
+    async def list_prospects(
+        self,
+        search: str = None,
+        segment: str = None,
+        page: int = 1,
+        per_page: int = 50,
+    ) -> dict:
+        """Lead importati in blocco come prospect (importBatch "prospect-*")."""
+        base: dict = {"deletedAt": None, "importBatch": {"$regex": "^prospect-"}}
+        segments = sorted(
+            s for s in await db["leads"].distinct("customFields.segmento", base) if s
+        )
+
+        query: dict = dict(base)
+        if segment:
+            query["customFields.segmento"] = segment
+        q = (search or "").strip()
+        if q:
+            rx = {"$regex": re.escape(q), "$options": "i"}
+            query["$or"] = [
+                {"firstName": rx},
+                {"lastName": rx},
+                {"companyName": rx},
+                {"roleTitle": rx},
+                {"customFields.citta": rx},
+                {"customFields.location": rx},
+            ]
+
+        total = await db["leads"].count_documents(query)
+        skip = (max(page, 1) - 1) * per_page
+        cursor = (
+            db["leads"].find(query)
+            .sort([("lastName", 1), ("firstName", 1), ("_id", 1)])
+            .skip(skip)
+            .limit(per_page)
+        )
+        docs = await cursor.to_list(length=per_page)
+        return {
+            "items": [_to_dict(d) for d in docs],
+            "total": total,
+            "page": max(page, 1),
+            "perPage": per_page,
+            "segments": segments,
+        }
+
     async def delete_lead(self, lead_id: str) -> None:
         await soft_delete("leads", lead_id)
 
