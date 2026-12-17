@@ -240,7 +240,34 @@ async def _list_proposals(args: dict, user_id: str) -> dict:
         }
         for d in (docs or [])[:20]
     ]
-    return _ok(f"{len(summary)} proposte", proposals=summary, count=len(summary))
+    if summary:
+        return _ok(f"{len(summary)} proposte", proposals=summary, count=len(summary))
+
+    # Nessuna proposta formale: mostra i deal in fase "proposal" come fallback
+    from app.services.db_service import db
+    deals = await db["deals"].find(
+        {"deletedAt": None, "stage": "proposal"},
+        {"title": 1, "value": 1, "currency": 1, "expectedCloseDate": 1, "leadId": 1, "notes": 1},
+    ).to_list(length=20)
+    if deals:
+        items = []
+        for d in deals:
+            lead = await db["leads"].find_one({"_id": d.get("leadId")}, {"firstName": 1, "lastName": 1, "companyName": 1}) or {}
+            items.append({
+                "id": d["_id"],
+                "title": d.get("title"),
+                "clientName": f"{lead.get('firstName', '')} {lead.get('lastName', '')}".strip() or lead.get("companyName", ""),
+                "value": d.get("value", 0),
+                "currency": d.get("currency", "EUR"),
+                "stage": "proposal",
+                "expectedCloseDate": d.get("expectedCloseDate"),
+            })
+        total = sum(i.get("value", 0) for i in items)
+        return _ok(
+            f"{len(items)} deal in fase proposta (€{total:,.0f}). Nessuna proposta formale registrata.",
+            proposals=items, count=len(items), source="deals",
+        )
+    return _ok("0 proposte", proposals=[], count=0)
 
 
 async def _create_proposal(args: dict, user_id: str) -> dict:

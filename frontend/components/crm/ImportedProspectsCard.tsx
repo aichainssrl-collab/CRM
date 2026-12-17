@@ -126,7 +126,7 @@ export function ImportedProspectsCard() {
         </div>
 
         <div className="rounded-md border overflow-x-auto">
-          <Table>
+          <Table className="min-w-[750px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{s.name}</TableHead>

@@ -33,7 +33,7 @@ function StatCard({ icon: Icon, label, value, sub }: {
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="text-lg font-bold tabular-nums">{value}</p>
-        {sub && <p className="text-[10px] text-muted-foreground mt-0.5">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ export function InsightsPanel() {
                   <div key={d.stage} className="flex items-center justify-between py-1.5 border-b last:border-0">
                     <span className="text-xs">{d.stage}</span>
                     <div className="flex items-center gap-3">
-                      <Badge variant="secondary" className="text-[10px]">{d.count}</Badge>
+                      <Badge variant="secondary" className="text-xs">{d.count}</Badge>
                       <span className="text-xs font-medium tabular-nums">
                         €{d.totalValue.toLocaleString("it-IT")}
                       </span>
@@ -214,7 +214,7 @@ export function InsightsPanel() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm flex items-center gap-1.5">
-                <Lightbulb className="h-4 w-4 text-yellow-500" />
+                <Lightbulb className="h-4 w-4 text-warning" />
                 {t("suggestions")}
               </CardTitle>
               <Button
@@ -242,7 +242,7 @@ export function InsightsPanel() {
                     className="flex items-start gap-2.5 p-2.5 rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors cursor-pointer group"
                   >
                     <span className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                      <span className="text-[10px] font-bold text-primary">{i + 1}</span>
+                      <span className="text-xs font-bold text-primary">{i + 1}</span>
                     </span>
                     <p className="text-xs leading-relaxed flex-1">{s}</p>
                     <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />

@@ -119,7 +119,7 @@ export default function EmailRepliesPage() {
                           {r.fromEmail || t("unknownSender")}
                         </p>
                         {r.needsHuman && (
-                          <Badge variant="outline" className="h-5 text-[10px] text-warning border-warning/40">
+                          <Badge variant="outline" className="h-5 text-xs text-warning border-warning/40">
                             {t("needsHuman")}
                           </Badge>
                         )}
@@ -128,10 +128,10 @@ export default function EmailRepliesPage() {
                       <p className="truncate text-xs text-muted-foreground/70">{r.textSnippet}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
-                      <Badge className={`h-5 text-[10px] ${CLASS_STYLES[r.classification]}`}>
+                      <Badge className={`h-5 text-xs ${CLASS_STYLES[r.classification]}`}>
                         {t(`class.${r.classification}`)}
                       </Badge>
-                      <span className="text-[10px] text-muted-foreground">{formatDate(r.createdAt)}</span>
+                      <span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span>
                     </div>
                   </button>
                 );

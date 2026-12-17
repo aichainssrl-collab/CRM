@@ -47,15 +47,15 @@ function ProductRow({ product, onEdit, onDelete }: {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <p className="font-medium text-sm truncate">{product.name}</p>
-          <Badge variant={product.isActive ? "default" : "secondary"} className="text-[9px]">
+          <Badge variant={product.isActive ? "default" : "secondary"} className="text-xs">
             {product.isActive ? "Attivo" : "Inattivo"}
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground truncate">{product.description}</p>
         <div className="flex items-center gap-2 mt-1">
-          <Badge variant="outline" className="text-[9px]">{product.category}</Badge>
-          <Badge variant="outline" className="text-[9px]">{product.billingModel}</Badge>
-          {product.sku && <span className="text-[10px] text-muted-foreground">SKU: {product.sku}</span>}
+          <Badge variant="outline" className="text-xs">{product.category}</Badge>
+          <Badge variant="outline" className="text-xs">{product.billingModel}</Badge>
+          {product.sku && <span className="text-xs text-muted-foreground">SKU: {product.sku}</span>}
         </div>
       </div>
       <div className="text-right shrink-0">
@@ -233,16 +233,16 @@ export default function ProductsPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-sm">{seg.name}</h3>
-                          {seg.isGlobal && <Badge variant="secondary" className="text-[8px]">Globale</Badge>}
+                          {seg.isGlobal && <Badge variant="secondary" className="text-xs">Globale</Badge>}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">{seg.description}</p>
                         <div className="flex items-center gap-2 mt-2">
-                          <Badge variant="outline" className="text-[9px]">
+                          <Badge variant="outline" className="text-xs">
                             <Users className="h-2.5 w-2.5 mr-1" />
                             {seg.matchCount} lead
                           </Badge>
                           {Object.entries(seg.rules).map(([k, v]) => (
-                            <Badge key={k} variant="secondary" className="text-[9px]">
+                            <Badge key={k} variant="secondary" className="text-xs">
                               {k}: {String(v)}
                             </Badge>
                           ))}
@@ -309,7 +309,7 @@ export default function ProductsPage() {
                     <div key={ind.industry} className="flex items-center justify-between">
                       <div>
                         <p className="text-sm">{ind.industry}</p>
-                        <p className="text-[10px] text-muted-foreground">Score medio: {ind.avgScore}</p>
+                        <p className="text-xs text-muted-foreground">Score medio: {ind.avgScore}</p>
                       </div>
                       <Badge variant="secondary" className="text-xs">{ind.total}</Badge>
                     </div>
@@ -334,7 +334,7 @@ export default function ProductsPage() {
                     <div key={s.source} className="flex items-center justify-between">
                       <div>
                         <p className="text-sm">{s.source}</p>
-                        <p className="text-[10px] text-muted-foreground">{s.converted}/{s.total} convertiti</p>
+                        <p className="text-xs text-muted-foreground">{s.converted}/{s.total} convertiti</p>
                       </div>
                       <Badge variant={s.conversionRate >= 20 ? "default" : "secondary"} className="text-xs">
                         {s.conversionRate}%

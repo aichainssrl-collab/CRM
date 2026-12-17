@@ -26,7 +26,7 @@ function ChangeRow({
           {change.field}: {(change.to || "").slice(0, 60)}
         </p>
       </div>
-      <Badge variant={change.field === "pricingMentions" ? "destructive" : "secondary"} className="shrink-0 text-[10px]">
+      <Badge variant={change.field === "pricingMentions" ? "destructive" : "secondary"} className="shrink-0 text-xs">
         {change.field === "pricingMentions" ? "prezzi" : change.field}
       </Badge>
     </div>

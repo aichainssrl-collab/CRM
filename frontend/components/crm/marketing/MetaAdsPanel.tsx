@@ -66,7 +66,7 @@ function StatusBadge({ status }: { status: string }) {
     DELETED: "destructive",
   };
   return (
-    <Badge variant={map[status] ?? "secondary"} className="text-[10px] uppercase">
+    <Badge variant={map[status] ?? "secondary"} className="text-xs uppercase">
       {status === "ACTIVE" ? t("active") : status === "PAUSED" ? t("paused") : status}
     </Badge>
   );
@@ -324,7 +324,7 @@ export function MetaAdsPanel() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="min-w-[900px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-[200px]">{t("campaign")}</TableHead>
@@ -347,7 +347,7 @@ export function MetaAdsPanel() {
                             {c.name}
                           </p>
                           {c.objective && (
-                            <p className="text-[10px] text-muted-foreground uppercase mt-0.5">
+                            <p className="text-xs text-muted-foreground uppercase mt-0.5">
                               {c.objective.replace(/_/g, " ")}
                             </p>
                           )}

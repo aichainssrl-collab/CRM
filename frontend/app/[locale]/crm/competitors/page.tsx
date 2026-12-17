@@ -226,12 +226,12 @@ export default function CompetitorsPage() {
                         )}
                         <div className="flex flex-wrap gap-1 mt-1">
                           {(c.tags || []).map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-[10px]">
+                            <Badge key={tag} variant="outline" className="text-xs">
                               {tag}
                             </Badge>
                           ))}
                         </div>
-                        <p className="text-[11px] text-muted-foreground mt-1">
+                        <p className="text-xs text-muted-foreground mt-1">
                           {t("lastChecked")}:{" "}
                           {c.lastCheckedAt
                             ? new Date(c.lastCheckedAt).toLocaleString()
@@ -333,7 +333,7 @@ export default function CompetitorsPage() {
                     <p className="text-muted-foreground">
                       {ch.field}: {(ch.to || "").slice(0, 60)}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/70">
+                    <p className="text-xs text-muted-foreground/70">
                       {new Date(ch.detectedAt).toLocaleString()}
                     </p>
                   </div>

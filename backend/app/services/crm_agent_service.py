@@ -32,16 +32,20 @@ TOOLS: list[dict] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "firstName": {"type": "string"},
-                    "lastName": {"type": "string"},
-                    "email": {"type": "string"},
+                    "firstName": {"type": "string", "description": "Nome"},
+                    "lastName": {"type": "string", "description": "Cognome"},
+                    "email": {"type": "string", "description": "Email (unica)"},
                     "companyName": {"type": "string"},
                     "phone": {"type": "string"},
                     "industry": {"type": "string"},
+                    "roleTitle": {"type": "string"},
                     "source": {"type": "string"},
+                    "status": {"type": "string"},
+                    "leadScore": {"type": "number"},
                     "notes": {"type": "string"},
+                    "tags": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["email"],
+                "required": ["firstName", "lastName", "email"],
             },
         },
     },
@@ -228,12 +232,15 @@ TOOLS: list[dict] = [
         "type": "function",
         "function": {
             "name": "list_leads",
-            "description": "Elenca lead (filtro opzionale per status o ricerca testo)",
+            "description": "Elenca lead con filtri per stato, ricerca testuale e paginazione",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "search": {"type": "string"},
-                    "limit": {"type": "integer"},
+                    "status": {"type": "string", "description": "Filtra per stato"},
+                    "search": {"type": "string", "description": "Ricerca testuale su nome, email, azienda"},
+                    "score": {"type": "string", "enum": ["high", "medium", "low"], "description": "Fascia punteggio"},
+                    "limit": {"type": "integer", "description": "Numero max risultati (default 20)"},
+                    "skip": {"type": "integer", "description": "Paginazione"},
                 },
             },
         },
@@ -315,6 +322,113 @@ TOOLS: list[dict] = [
                     "title": {"type": "string"},
                     "timeRange": {"type": "string", "enum": ["7d", "30d", "90d"]},
                 },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "crm_stats",
+            "description": "Statistiche aggregate: totali lead/deals/task e ripartizioni per stato/fase",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "crm_search",
+            "description": "Ricerca globale: cerca testo in leads, deals e task contemporaneamente",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Testo da cercare"},
+                    "limit": {"type": "integer", "description": "Risultati per collezione (default 10)"},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_lead",
+            "description": "Recupera un lead per ID, incluse le attività collegate",
+            "parameters": {
+                "type": "object",
+                "properties": {"id": {"type": "string", "description": "ID del lead"}},
+                "required": ["id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_tasks",
+            "description": "Elenca task con filtri per stato, priorità e scadenza",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "string", "description": "open, completed, cancelled"},
+                    "priority": {"type": "string", "description": "low, medium, high"},
+                    "dueBefore": {"type": "string", "description": "Scadenza prima di (ISO)"},
+                    "limit": {"type": "integer"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "complete_task",
+            "description": "Segna un task come completato",
+            "parameters": {
+                "type": "object",
+                "properties": {"id": {"type": "string", "description": "ID del task"}},
+                "required": ["id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_activities",
+            "description": "Elenca le attività (note, chiamate, email, meeting) di un lead",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "leadId": {"type": "string", "description": "ID del lead"},
+                    "type": {"type": "string", "description": "Tipo attività"},
+                    "limit": {"type": "integer"},
+                },
+                "required": ["leadId"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_activity",
+            "description": "Aggiungi un'attività a un lead (nota, chiamata, email, meeting)",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "leadId": {"type": "string"},
+                    "type": {"type": "string", "description": "note, call, email, meeting"},
+                    "title": {"type": "string"},
+                    "body": {"type": "string"},
+                },
+                "required": ["leadId", "type", "title"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_users",
+            "description": "Elenca gli utenti del team CRM",
+            "parameters": {
+                "type": "object",
+                "properties": {"role": {"type": "string", "description": "admin, sales, readonly"}},
             },
         },
     },
@@ -968,24 +1082,51 @@ async def _find_lead(args: dict, user_id: str) -> dict:
     if not q:
         return {"ok": False, "error": "query obbligatoria"}
     rx = {"$regex": re.escape(q), "$options": "i"}
-    doc = await db["leads"].find_one({
+    q_lower = q.lower().strip()
+    cursor = db["leads"].find({
         "deletedAt": None,
         "$or": [
-            {"email": q.lower()},
+            {"email": q_lower},
             {"email": rx},
             {"firstName": rx},
             {"lastName": rx},
             {"companyName": rx},
-            # «Mock Match» → firstName+lastName
             {"$expr": {"$regexMatch": {
                 "input": {"$concat": [{"$ifNull": ["$firstName", ""]}, " ", {"$ifNull": ["$lastName", ""]}]},
                 "regex": re.escape(q),
                 "options": "i",
             }}},
         ],
-    })
-    if not doc:
+    }).limit(5)
+    candidates = await cursor.to_list(length=5)
+    if not candidates:
         return {"ok": False, "error": f"Nessun lead per «{q}»"}
+
+    def _score(doc: dict) -> int:
+        s = 0
+        if (doc.get("email") or "").lower() == q_lower:
+            s += 100
+        first = (doc.get("firstName") or "").lower()
+        last = (doc.get("lastName") or "").lower()
+        full = f"{first} {last}".strip()
+        if full == q_lower:
+            s += 80
+        if first == q_lower or last == q_lower:
+            s += 60
+        if q_lower in full:
+            s += 30
+        if q_lower in (doc.get("companyName") or "").lower():
+            s += 20
+        if q_lower in (doc.get("email") or "").lower():
+            s += 15
+        if len(q_lower) <= 2:
+            s -= 50
+        return s
+
+    candidates.sort(key=_score, reverse=True)
+    doc = candidates[0]
+    if _score(doc) < 15:
+        return {"ok": False, "error": f"Nessun lead corrispondente a «{q}». Prova con nome completo, email o azienda."}
     industry = doc.get("industry") or "(non imposto)"
     name = f"{doc.get('firstName') or ''} {doc.get('lastName') or ''}".strip() or doc.get("email")
     return {
@@ -1301,6 +1442,19 @@ TOOL_HANDLERS: dict[str, Callable[[dict, str], Awaitable[dict]]] = {
     **PHASE_F_HANDLERS,
 }
 
+# Tool MCP — route through the MCP server (single source of truth for CRUD)
+_MCP_TOOLS = frozenset({
+    "list_leads", "get_lead", "create_lead", "update_lead", "delete_lead",
+    "list_deals", "get_deal", "create_deal", "update_deal", "delete_deal",
+    "list_tasks", "get_task", "create_task", "update_task", "complete_task", "delete_task",
+    "list_activities", "create_activity", "list_users", "crm_search", "crm_stats",
+})
+
+
+async def _mcp_dispatch(name: str, args: dict, user_id: str) -> dict:
+    from app.services import mcp_client
+    return await mcp_client.call_tool(name, args)
+
 
 async def run_tool(
     name: str,
@@ -1318,14 +1472,18 @@ async def run_tool(
     umana verificata (endpoint /approvals/{id}/decision), permette l'esecuzione
     dei tool sensibili.
     """
-    handler = TOOL_HANDLERS.get(name)
-    if not handler:
-        return {"ok": False, "error": f"Tool sconosciuto: {name}"}
     args = dict(args or {})
-    # Mai fidarsi di confirm fornito dal modello o da un client (P8)
     args.pop("confirm", None)
     if approved:
         args["confirm"] = True
+
+    # Tool MCP → routing al MCP server
+    if name in _MCP_TOOLS:
+        return await _mcp_dispatch(name, args, user_id)
+
+    handler = TOOL_HANDLERS.get(name)
+    if not handler:
+        return {"ok": False, "error": f"Tool sconosciuto: {name}"}
 
     from app.services import agent_governance as gov
 
@@ -1382,16 +1540,6 @@ async def run_tool(
 
             touched = await record_tool_success(name, user_id)
             if touched:
-                notes = [
-                    f"{g.get('title')}: {g.get('progress')}/{g.get('target')}"
-                    + (" ✓" if g.get("status") == "completed" else "")
-                    for g in touched[:3]
-                ]
-                extra = " · " + " | ".join(notes)
-                if result.get("message"):
-                    result["message"] = f"{result['message']}\n🎯 Goal:{extra}"
-                else:
-                    result["message"] = f"🎯 Goal:{extra}"
                 result["goalsUpdated"] = touched
         except Exception:
             logger.exception("goal update failed")
@@ -2025,7 +2173,7 @@ async def _run_llm(message: str, user_id: str, session: dict | None = None) -> l
             tools=TOOLS,
             tool_choice="auto",
             temperature=0.2,
-            timeout=45,
+            timeout=180,
             **cfg,
         )
         choice = resp["choices"][0]
@@ -2142,13 +2290,21 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
         except Exception:
             return ""
 
-    # 1b) Planner — richieste composte («crea lead X e poi crea task Y»)
-    try:
-        from app.services.agent_planner import format_action_summary, plan_message
+    # 1b) Planner — richieste composte imperative («crea lead X e poi crea task Y»)
+    _QUESTION_RE = re.compile(
+        r"\?|^(?:come|perch[eé]|qual[eia]?|quali|chi|dove|quando|quanto|quante|quanti|"
+        r"puoi|potresti|sai|dimmi|spiegami|aiutami|consigliami|cosa ne pensi)",
+        re.IGNORECASE,
+    )
+    _is_question = bool(_QUESTION_RE.search(message.strip()))
+    plan = []
+    if not _is_question:
+        try:
+            from app.services.agent_planner import format_action_summary, plan_message
 
-        plan = plan_message(message, parse_command)
-    except Exception:
-        plan = []
+            plan = plan_message(message, parse_command)
+        except Exception:
+            plan = []
     if plan:
         steps = []
         for step in plan:
@@ -2161,15 +2317,17 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
             "parser", steps, summary, ok_flag,
         )
 
-    # 1) Deterministic parser first (fast, testable, works offline)
-    try:
-        parsed = parse_command(message)
-    except Exception as exc:
-        logger.exception("parse_command failed")
-        parsed = None
-        parse_error = str(exc)
-    else:
-        parse_error = None
+    # 1) Deterministic parser — SOLO per comandi imperativi chiari.
+    #    Le domande vanno all'LLM (_is_question definito sopra).
+    parsed = None
+    parse_error = None
+    if not _is_question:
+        try:
+            parsed = parse_command(message)
+        except Exception as exc:
+            logger.exception("parse_command failed")
+            parsed = None
+            parse_error = str(exc)
 
     if parsed:
         name, args = parsed
@@ -2178,9 +2336,6 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
         reply = result.get("message") or result.get("error") or "Fatto."
         if result.get("approvalRequired"):
             reply = result.get("message") or "Azione in attesa di approvazione."
-        hint = await _skill_hint(message)
-        if hint:
-            reply = f"{reply}\n\n{hint}"
         return await _finish(
             {"ok": bool(result.get("ok") or result.get("approvalRequired")), "steps": steps, "reply": reply, "mode": "parser"},
             "parser", steps, reply, bool(result.get("ok")),
@@ -2204,13 +2359,13 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
                     for s in steps
                     if s.get("type") == "tool"
                 ]
-                reply = "\n".join(reply_parts + tool_notes) or "Completato."
+                reply = "\n".join(reply_parts) or "Completato."
                 # Se l'LLM ha solo chiacchierato senza usare tool su una richiesta dati CRM,
-                # prova comunque un find_lead con l'entità nominata.
+                # prova un find_lead SOLO con un nome/email estratto, non l'intero messaggio.
                 if not tool_notes and any(k in message.lower() for k in (
                     "email", "settore", "telefono", "azienda", "lead", "contatto", "chi è", "chi e",
                 )):
-                    q = message
+                    q = ""
                     m = re.search(
                         r"(?:di|su|del|della|per)\s+[«\"']?(.+?)[»\"']?\s*[?.!]*$",
                         message.strip(),
@@ -2218,14 +2373,17 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
                     )
                     if m:
                         q = m.group(1).strip().strip("«»\"'.")
-                    found = await _find_lead({"query": q}, user_id)
-                    if found.get("ok"):
-                        steps = steps + [{"type": "tool", "name": "find_lead", "args": {"query": q}, "result": found}]
-                        reply = found.get("message") or reply
-                        return await _finish(
-                            {"ok": True, "steps": steps, "reply": reply, "mode": "llm"},
-                            "llm", steps, reply, True,
-                        )
+                    if not q:
+                        q = _extract_person_name(message) or ""
+                    if q and len(q) >= 3:
+                        found = await _find_lead({"query": q}, user_id)
+                        if found.get("ok"):
+                            steps = steps + [{"type": "tool", "name": "find_lead", "args": {"query": q}, "result": found}]
+                            reply = found.get("message") or reply
+                            return await _finish(
+                                {"ok": True, "steps": steps, "reply": reply, "mode": "llm"},
+                                "llm", steps, reply, True,
+                            )
                 return await _finish(
                     {"ok": True, "steps": steps, "reply": reply, "mode": "llm"},
                     "llm", steps, reply, True,
@@ -2249,16 +2407,16 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
             # «dammi la sua email» → ultima entità della sessione
             ent = session["lastEntity"]
             q = ent.get("email") or ent.get("name") or ent.get("id") or ""
-        if not q:
-            q = message
-        found = await _find_lead({"query": q}, user_id)
-        if found.get("ok"):
-            steps = [{"type": "tool", "name": "find_lead", "args": {"query": q}, "result": found}]
-            reply = found.get("message") or "Ecco cosa ho trovato."
-            return await _finish(
-                {"ok": True, "steps": steps, "reply": reply, "mode": "parser"},
-                "parser", steps, reply, True,
-            )
+        # NON usare l'intero messaggio come query: restituirebbe risultati casuali
+        if q and len(q) >= 3:
+            found = await _find_lead({"query": q}, user_id)
+            if found.get("ok"):
+                steps = [{"type": "tool", "name": "find_lead", "args": {"query": q}, "result": found}]
+                reply = found.get("message") or "Ecco cosa ho trovato."
+                return await _finish(
+                    {"ok": True, "steps": steps, "reply": reply, "mode": "parser"},
+                    "parser", steps, reply, True,
+                )
 
         help_res = await _help({}, user_id)
         detail = _llm_error_brief(llm_error) if llm_error else "errore sconosciuto"
@@ -2282,13 +2440,25 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
             "llm_error", [], reply, False, error=str(llm_error),
         )
 
-    reply = (
-        "Non ho capito. Prova comandi tipo: "
-        "«crea lead Mario Rossi email mario@studio.it», "
-        "«prenota demo con Mario Rossi email mario@studio.it il 2026-02-01 alle 15:00», "
-        "«riepilogo CRM», "
-        "«invia email a mario@studio.it oggetto Demo testo Ciao»."
-    )
+    llm_on = await _llm_available()
+    if not llm_on:
+        reply = (
+            "⚠️ Nessun modello LLM configurato: posso eseguire solo comandi specifici.\n\n"
+            "Prova comandi tipo: "
+            "«crea lead Mario Rossi email mario@studio.it», "
+            "«riepilogo CRM», "
+            "«mostra i task», "
+            "«aiuto».\n\n"
+            "Per risposte in linguaggio naturale, configura un modello LLM in Impostazioni → LLM."
+        )
+    else:
+        reply = (
+            "Non ho capito. Prova comandi tipo: "
+            "«crea lead Mario Rossi email mario@studio.it», "
+            "«prenota demo con Mario Rossi email mario@studio.it il 2026-02-01 alle 15:00», "
+            "«riepilogo CRM», "
+            "«invia email a mario@studio.it oggetto Demo testo Ciao»."
+        )
     try:
         from app.services.agent_config_service import get_agent_config
 
@@ -2297,9 +2467,6 @@ async def run_agent(message: str, user_id: str, session_id: str | None = None, u
             reply = f"[{_cfg['agentName']}] {reply}"
     except Exception:
         pass
-    hint = await _skill_hint(message)
-    if hint:
-        reply = f"{reply}\n\n{hint}"
     return await _finish(
         {"ok": False, "steps": [], "reply": reply, "mode": "fallback"},
         "fallback", [], reply, False,

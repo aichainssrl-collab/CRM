@@ -1,11 +1,27 @@
 """
 Workflow automation — rules that fire actions when a trigger matches a condition.
 """
+from datetime import datetime, timezone
 from typing import Any, Optional
 from app.services.db_service import db, new_id, utcnow, _to_dict
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_date(value: Any) -> Optional[datetime]:
+    """Converte stringhe/data in datetime UTC BSON-safe; None se non parsabile."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str):
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError):
+            return None
+    return None
 
 TRIGGERS = ("lead_created", "deal_stage_changed", "proposal_accepted", "task_completed", "manual")
 
@@ -83,7 +99,7 @@ async def execute_action(action: dict, entity: dict, run_by: str) -> dict:
             "leadId": target_id,
             "title": action.get("title") or f"Workflow task: {entity.get('title') or entity.get('name') or target_id}",
             "description": action.get("description", ""),
-            "dueDate": action.get("dueDate"),
+            "dueDate": _parse_date(action.get("dueDate")),
             "priority": action.get("priority", "medium"),
             "status": "pending",
             "assignedTo": action.get("assignedTo") or entity.get("assignedTo") or run_by,

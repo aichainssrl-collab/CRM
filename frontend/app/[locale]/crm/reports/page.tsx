@@ -104,7 +104,7 @@ function renderPieLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent, n
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
   const y = cy + radius * Math.sin(-midAngle * RADIAN);
   return (
-    <text x={x} y={y} fill="var(--foreground)" textAnchor={x > cx ? "start" : "end"} dominantBaseline="central" className="text-[11px]">
+    <text x={x} y={y} fill="var(--foreground)" textAnchor={x > cx ? "start" : "end"} dominantBaseline="central" className="text-xs">
       {name} ({(percent * 100).toFixed(0)}%)
     </text>
   );
@@ -513,7 +513,7 @@ function ReportRow({ report, t, onView, onDelete, onEmail }: {
             <Clock className="h-3 w-3" />
             {formatDate(report.createdAt)}
           </span>
-          <Badge variant="secondary" className="text-[10px]">{report.timeRange}</Badge>
+          <Badge variant="secondary" className="text-xs">{report.timeRange}</Badge>
           <span className="text-xs text-muted-foreground">{report.generatedByName}</span>
         </div>
       </div>
@@ -598,7 +598,7 @@ function ReportDetailDialog({ reportId, onClose, t }: {
                   { label: t("revenue"), value: d.kpis.revenue.toLocaleString("it-IT") },
                 ].map((k) => (
                   <div key={k.label} className="rounded-lg border px-3 py-2">
-                    <p className="text-[10px] text-muted-foreground">{k.label}</p>
+                    <p className="text-xs text-muted-foreground">{k.label}</p>
                     <p className="text-sm font-bold">{k.value}</p>
                   </div>
                 ))}
@@ -642,8 +642,8 @@ function ReportDetailDialog({ reportId, onClose, t }: {
             {perf.length > 0 && (
               <div>
                 <p className="text-sm font-medium mb-2">{t("sectionPerformance")}</p>
-                <div className="rounded-lg border overflow-hidden">
-                  <table className="w-full text-xs">
+                <div className="rounded-lg border overflow-x-auto">
+                  <table className="w-full text-xs min-w-[500px]">
                     <thead className="bg-muted/50">
                       <tr>
                         <th className="px-3 py-2 text-left">{t("colUser")}</th>
@@ -656,7 +656,7 @@ function ReportDetailDialog({ reportId, onClose, t }: {
                     <tbody>
                       {perf.map((u) => (
                         <tr key={u.userId} className="border-t">
-                          <td className="px-3 py-1.5">{u.userName}</td>
+                          <td className="px-3 py-1.5 truncate">{u.userName}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{u.leads}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{u.dealsWon}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{u.revenue.toLocaleString("it-IT")}</td>
@@ -673,8 +673,8 @@ function ReportDetailDialog({ reportId, onClose, t }: {
             {forecast.length > 0 && (
               <div>
                 <p className="text-sm font-medium mb-2">{t("sectionForecast")}</p>
-                <div className="rounded-lg border overflow-hidden">
-                  <table className="w-full text-xs">
+                <div className="rounded-lg border overflow-x-auto">
+                  <table className="w-full text-xs min-w-[400px]">
                     <thead className="bg-muted/50">
                       <tr>
                         <th className="px-3 py-2 text-left">{t("colStage")}</th>
@@ -686,7 +686,7 @@ function ReportDetailDialog({ reportId, onClose, t }: {
                     <tbody>
                       {forecast.map((f) => (
                         <tr key={f.stage} className="border-t">
-                          <td className="px-3 py-1.5">{f.stage}</td>
+                          <td className="px-3 py-1.5 truncate">{f.stage}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{f.totalValue.toLocaleString("it-IT")}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{f.weightedValue.toLocaleString("it-IT")}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{f.count}</td>
@@ -711,7 +711,7 @@ function ReportDetailDialog({ reportId, onClose, t }: {
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <p className="text-sm font-medium">{t("sectionNarrative")}</p>
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {narrative.source === "llm" ? t("narrLlm") : t("narrFallback")}
                   </Badge>
                 </div>

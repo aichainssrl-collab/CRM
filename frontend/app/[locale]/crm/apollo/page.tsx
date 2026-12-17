@@ -199,7 +199,7 @@ export default function ApolloPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[800px]">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="py-2 w-8" />
@@ -229,34 +229,32 @@ export default function ApolloPage() {
                           />
                         </td>
                         <td className="py-3 px-2">
-                          <div className="font-medium">
-                            {p.firstName} {p.lastName}
-                          </div>
+                          <div className="font-medium truncate">{p.firstName} {p.lastName}</div>
                           {p.seniority && (
-                            <div className="text-xs text-muted-foreground">{p.seniority}</div>
+                            <div className="text-xs text-muted-foreground truncate">{p.seniority}</div>
                           )}
                         </td>
                         <td className="py-3 px-2">
                           <div className="flex items-center gap-1">
-                            <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-                            {p.title || "—"}
+                            <Briefcase className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="truncate">{p.title || "—"}</span>
                           </div>
                         </td>
                         <td className="py-3 px-2">
                           <div className="flex items-center gap-1">
-                            <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                            {p.companyName || "—"}
+                            <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="truncate">{p.companyName || "—"}</span>
                           </div>
                           {p.industry && (
                             <div className="text-xs text-muted-foreground">{p.industry}</div>
                           )}
                         </td>
                         <td className="py-3 px-2">
-                          <div>{p.email || "—"}</div>
+                          <div className="truncate">{p.email || "—"}</div>
                           {p.emailStatus && (
                             <Badge
                               variant={p.emailStatus === "verified" ? "default" : "secondary"}
-                              className="mt-1 text-[10px]"
+                              className="mt-1 text-xs"
                             >
                               {p.emailStatus}
                             </Badge>
@@ -264,8 +262,8 @@ export default function ApolloPage() {
                         </td>
                         <td className="py-3 px-2">
                           <div className="flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                            {[p.city, p.country].filter(Boolean).join(", ") || "—"}
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="truncate">{[p.city, p.country].filter(Boolean).join(", ") || "—"}</span>
                           </div>
                         </td>
                         <td className="py-3 px-2 text-right">

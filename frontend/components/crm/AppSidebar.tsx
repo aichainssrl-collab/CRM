@@ -31,6 +31,8 @@ import {
   Zap,
   ChevronsUpDown,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -55,9 +57,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTheme } from "next-themes";
 
 export function AppSidebar() {
   const t = useTranslations("sidebar");
+  const { theme, setTheme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
@@ -113,7 +117,7 @@ export function AppSidebar() {
               </div>
               <div className="flex flex-col gap-0.5 leading-none">
                 <span className="font-semibold text-sm tracking-tight">AiChain CRM</span>
-                <span className="text-[11px] text-muted-foreground/70">Solutions Platform</span>
+                <span className="text-xs text-muted-foreground/70">Solutions Platform</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -122,7 +126,7 @@ export function AppSidebar() {
 
       <SidebarContent className="py-2">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[11px] uppercase tracking-wider text-muted-foreground/50 px-3 mb-1">
+          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-muted-foreground/50 px-3 mb-1">
             {t("main")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -145,7 +149,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel className="text-[11px] uppercase tracking-wider text-muted-foreground/50 px-3 mb-1">
+          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-muted-foreground/50 px-3 mb-1">
             {t("config")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -188,7 +192,7 @@ export function AppSidebar() {
                   <span className="truncate font-medium text-[13px]">
                     {user?.displayName || user?.email?.split("@")[0] || "User"}
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground/60">
+                  <span className="truncate text-xs text-muted-foreground/60">
                     {user?.email}
                   </span>
                 </div>
@@ -200,6 +204,11 @@ export function AppSidebar() {
                 align="end"
                 sideOffset={4}
               >
+                <DropdownMenuItem onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                  {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                  {theme === "dark" ? "Tema chiaro" : "Tema scuro"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push("/crm/settings")}>
                   <Settings className="mr-2 h-4 w-4" />
                   {t("settings")}

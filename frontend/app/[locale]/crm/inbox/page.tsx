@@ -160,7 +160,7 @@ export default function InboxPage() {
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       {c.unreadCount > 0 && (
-                        <Badge className="h-5 min-w-5 justify-center px-1 text-[10px]">
+                        <Badge className="h-5 min-w-5 justify-center px-1 text-xs">
                           {c.unreadCount}
                         </Badge>
                       )}
@@ -246,7 +246,7 @@ export default function InboxPage() {
                         >
                           <p className="whitespace-pre-wrap break-words">{m.body}</p>
                           <p
-                            className={`text-[10px] mt-1 ${
+                            className={`text-xs mt-1 ${
                               m.direction === "outbound"
                                 ? "text-primary-foreground/70"
                                 : "text-muted-foreground"

@@ -229,7 +229,7 @@ export default function LeadsPage() {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-hidden border rounded-md">
+      <div className="flex-1 overflow-auto border rounded-md">
         <LeadTable
           leads={paginatedLeads}
           isLoading={isLoading}

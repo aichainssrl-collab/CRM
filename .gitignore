@@ -75,3 +75,9 @@ coverage.xml
 .hypothesis/
 .agents/
 *.db
+
+# Design system references (cloned repo)
+.design-md/
+
+# Local backups
+backup/

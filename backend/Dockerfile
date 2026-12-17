@@ -23,7 +23,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 \
     libx11-6 libxcb1 libxext6 fonts-liberation \
     # Utility
-    wget ca-certificates \
+    wget ca-certificates curl gnupg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node.js 20 per il MCP server
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 # Aggiungiamo un utente non root per maggiore sicurezza
@@ -40,6 +45,10 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/home/crmuser/.cache/ms-playwright
 RUN playwright install chromium --with-deps 2>/dev/null || true
 
 COPY app/ ./app/
+
+# MCP server — tool CRUD per l'agent
+COPY mcp-server/ ./mcp-server/
+RUN cd mcp-server && npm install --omit=dev --no-audit --no-fund
 
 # Permessi
 RUN chown -R crmuser:crmuser /app /home/crmuser 2>/dev/null || true

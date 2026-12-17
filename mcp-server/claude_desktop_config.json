@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "crm-aichain": {
+      "command": "node",
+      "args": ["C:/Users/fredh/projects/CRM/mcp-server/index.js"],
+      "env": {
+        "MONGODB_URI": "mongodb://localhost:27017",
+        "MONGODB_DB_NAME": "crm-aichain-db"
+      }
+    }
+  }
+}

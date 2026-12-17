@@ -298,7 +298,7 @@ export default function OutboxPage() {
                   sandbox=""
                   title={current.subject}
                   srcDoc={current.bodyHtml}
-                  className="h-80 w-full rounded-lg border bg-white"
+                  className="h-80 w-full rounded-lg border bg-card"
                 />
               )}
 

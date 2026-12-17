@@ -53,10 +53,17 @@ export default function LoginPage() {
     try {
       await sendPasswordReset(forgotEmail.trim());
       setForgotDone(true);
-    } catch {
-      setForgotDone(false);
-      setError(t("forgotError"));
-      setForgotOpen(false);
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code ?? "";
+      // Mostra sempre il messaggio di successo anche se l'email non esiste,
+      // per impedire l'enumerazione degli account (pratica standard).
+      if (code === "auth/user-not-found" || code === "auth/invalid-uid") {
+        setForgotDone(true);
+      } else {
+        setForgotDone(false);
+        setError(t("forgotError"));
+        setForgotOpen(false);
+      }
     } finally {
       setForgotLoading(false);
     }
@@ -100,7 +107,7 @@ export default function LoginPage() {
             ].map((stat) => (
               <div key={stat.label} className="flex-1 rounded-lg bg-white/8 backdrop-blur-sm px-3 py-2.5">
                 <div className="text-lg font-bold">{stat.value}</div>
-                <div className="text-[11px] text-primary-foreground/50">{stat.label}</div>
+                <div className="text-xs text-primary-foreground/50">{stat.label}</div>
               </div>
             ))}
           </div>

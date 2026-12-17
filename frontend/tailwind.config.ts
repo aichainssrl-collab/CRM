@@ -92,11 +92,11 @@ const config: Config = {
         },
       },
       borderRadius: {
-        DEFAULT: "0.5rem",
-        sm: "0.375rem",
-        md: "0.5rem",
-        lg: "0.75rem",
-        xl: "1rem",
+        DEFAULT: "var(--radius)",
+        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 2px)",
+        lg: "var(--radius)",
+        xl: "calc(var(--radius) + 4px)",
         full: "9999px",
       },
       spacing: {
@@ -104,7 +104,7 @@ const config: Config = {
         base: "4px",
         container_padding: "32px",
         topbar_height: "56px",
-        input_height: "36px",
+        input_height: "32px",
         stack_gap: "16px",
       },
       fontFamily: {
@@ -112,19 +112,8 @@ const config: Config = {
         sans: ["GeistSans", "sans-serif"],
         display: ["GeistSans", "sans-serif"],
       },
-      fontSize: {
-        mono: ["13px", { lineHeight: "18px", fontWeight: "400" }],
-        "small-medium": ["12px", { lineHeight: "16px", fontWeight: "500" }],
-        "body-medium": ["14px", { lineHeight: "20px", fontWeight: "500" }],
-        display: ["28px", { lineHeight: "36px", letterSpacing: "-0.02em", fontWeight: "700" }],
-        body: ["14px", { lineHeight: "20px", fontWeight: "400" }],
-        h3: ["15px", { lineHeight: "20px", fontWeight: "600" }],
-        h2: ["18px", { lineHeight: "24px", fontWeight: "600" }],
-        h1: ["22px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
-        small: ["12px", { lineHeight: "16px", fontWeight: "400" }],
-      },
     },
   },
-  plugins: [],
+  plugins: [require("@tailwindcss/typography")],
 };
 export default config;

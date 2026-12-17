@@ -37,11 +37,11 @@ export function KanbanCard({ deal, index }: { deal: Deal, index: number }) {
                   </div>
                 )}
                 <div className="mt-2 flex items-center justify-between">
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5">
+                  <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
                     {deal.probability}%
                   </Badge>
                   {deal.assignedTo && (
-                    <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-medium">
+                    <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
                       {deal.assignedTo.charAt(0).toUpperCase()}
                     </div>
                   )}

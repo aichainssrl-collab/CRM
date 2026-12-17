@@ -201,7 +201,7 @@ export function ContentGenerator() {
             {selectedType && <selectedType.icon className="h-4 w-4 text-muted-foreground" />}
             <CardTitle className="text-base">{t("result")}</CardTitle>
             {content && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {content.length} {t("chars")}
               </Badge>
             )}

@@ -388,7 +388,7 @@ export default function AgendaPage() {
                   {/* Colonna ore + colonne giorni */}
                   <div className="relative" style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT }}>
                     {Array.from({ length: DAY_END - DAY_START }, (_, i) => (
-                      <div key={i} className="h-[48px] border-t text-right pr-2 text-[10px] text-muted-foreground">
+                      <div key={i} className="h-[48px] border-t text-right pr-2 text-xs text-muted-foreground">
                         {String(DAY_START + i).padStart(2, "0")}:00
                       </div>
                     ))}
@@ -436,7 +436,7 @@ export default function AgendaPage() {
                               }}
                               onDragEnd={() => { setDraggingId(null); setDropKey(null); }}
                               onClick={() => openEdit(a)}
-                              className={`absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
+                              className={`absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1 text-left text-xs leading-tight ${
                                 STATUS_STYLES[a.status] ?? "bg-muted"
                               } ${draggingId === a.id ? "opacity-50" : ""}`}
                               style={{

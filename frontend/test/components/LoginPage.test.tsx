@@ -59,4 +59,15 @@ describe('LoginPage — Password dimenticata (P17)', () => {
     await waitFor(() => expect(screen.getByText('forgotError')).toBeInTheDocument());
     expect(screen.queryByText('forgotTitle')).not.toBeInTheDocument();
   });
+
+  it('se l\'email non esiste mostra lo stesso la conferma (anti-enumeration)', async () => {
+    resetAsync.mockRejectedValueOnce({ code: 'auth/user-not-found' });
+    render(<LoginPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'forgotPassword' }));
+    fireEvent.change(document.getElementById('forgot-email')!, { target: { value: 'ghost@test.it' } });
+    fireEvent.click(screen.getByRole('button', { name: 'forgotSubmit' }));
+
+    await waitFor(() => expect(screen.getByText('forgotSent')).toBeInTheDocument());
+    expect(screen.queryByText('forgotError')).not.toBeInTheDocument();
+  });
 });

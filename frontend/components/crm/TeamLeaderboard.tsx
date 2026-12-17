@@ -23,7 +23,7 @@ function LeaderboardRow({ user, rank }: { user: LeaderboardUser; rank: number })
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">{user.userName}</p>
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span>{user.dealsWon} deal</span>
           <span>{user.tasksCompleted} task</span>
           <span>{user.leadsAssigned} lead</span>
@@ -31,7 +31,7 @@ function LeaderboardRow({ user, rank }: { user: LeaderboardUser; rank: number })
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold tabular-nums">{formatEUR(user.revenue)}</p>
-        <p className="text-[10px] text-muted-foreground">score {Math.round(user.score)}</p>
+        <p className="text-xs text-muted-foreground">score {Math.round(user.score)}</p>
       </div>
     </div>
   );

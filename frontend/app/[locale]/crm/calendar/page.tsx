@@ -10,21 +10,38 @@ import { useCalendarEvents, type CalendarEvent } from "@/hooks/useCalendar";
 import { Link } from "@/i18n/navigation";
 import {
   ChevronLeft, ChevronRight, Calendar as CalendarIcon,
-  CheckSquare, Briefcase, Video, CalendarClock,
+  CheckSquare, Briefcase, Video, CalendarClock, Clock,
 } from "lucide-react";
 
-const TYPE_STYLES: Record<string, string> = {
-  task: "bg-info/15 text-info border-info/20",
-  booking: "bg-success/15 text-success border-success/20",
-  deal: "bg-warning/15 text-warning border-warning/20",
-  appointment: "bg-primary/15 text-primary border-primary/20",
-};
-
-const TYPE_ICONS: Record<string, React.ElementType> = {
-  task: CheckSquare,
-  booking: Video,
-  deal: Briefcase,
-  appointment: CalendarIcon,
+const TYPE_COLORS: Record<string, { dot: string; bg: string; border: string; text: string; icon: React.ElementType }> = {
+  task: {
+    dot: "bg-info",
+    bg: "bg-info/10",
+    border: "border-info/20",
+    text: "text-info",
+    icon: CheckSquare,
+  },
+  booking: {
+    dot: "bg-success",
+    bg: "bg-success/10",
+    border: "border-success/20",
+    text: "text-success",
+    icon: Video,
+  },
+  deal: {
+    dot: "bg-warning",
+    bg: "bg-warning/10",
+    border: "border-warning/20",
+    text: "text-warning",
+    icon: Briefcase,
+  },
+  appointment: {
+    dot: "bg-primary",
+    bg: "bg-primary/10",
+    border: "border-primary/20",
+    text: "text-primary",
+    icon: CalendarIcon,
+  },
 };
 
 const LEGEND: Record<string, { icon: React.ElementType; labelKey: string; dot: string }> = {
@@ -39,7 +56,6 @@ function getDaysInMonth(year: number, month: number) {
 }
 
 function getFirstDayOfWeek(year: number, month: number) {
-  // 0 = Monday, 6 = Sunday
   return (new Date(year, month - 1, 1).getDay() + 6) % 7;
 }
 
@@ -62,7 +78,6 @@ export default function CalendarPage() {
 
   const { data: events = [], isLoading } = useCalendarEvents(year, month);
 
-  // Raggruppa gli eventi per giorno del mese
   const eventsByDay = useMemo(() => {
     const map: Record<number, CalendarEvent[]> = {};
     for (const event of events) {
@@ -80,7 +95,6 @@ export default function CalendarPage() {
 
   const monthLabel = new Date(year, month - 1, 1).toLocaleDateString(locale, { month: "long" });
   const weekdayLabels = useMemo(() => {
-    // Domenica 2026-03-01 come riferimento per i nomi dei giorni (Lun→Dom)
     return Array.from({ length: 7 }, (_, i) =>
       new Date(2026, 2, 1 + i).toLocaleDateString(locale, { weekday: "short" }),
     );
@@ -99,6 +113,7 @@ export default function CalendarPage() {
   };
 
   const selectedEvents = selectedDay ? (eventsByDay[selectedDay] || []) : [];
+  const totalEvents = events.length;
 
   const badgeFor = (type: string) =>
     t(type === "task" ? "legendTask" : type === "booking" ? "legendDemo" : type === "deal" ? "legendDeal" : "legendAppointment");
@@ -111,11 +126,19 @@ export default function CalendarPage() {
           <h1 className="page-title">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
-        <Link href="/crm/agenda">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <CalendarClock className="h-3.5 w-3.5" /> {t("goToAgenda")}
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          {totalEvents > 0 && (
+            <Badge variant="secondary" className="gap-1">
+              <Clock className="h-3 w-3" />
+              {totalEvents} {t("eventsCount", { count: totalEvents }).replace(/^\d+\s*/, "")}
+            </Badge>
+          )}
+          <Link href="/crm/agenda">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <CalendarClock className="h-3.5 w-3.5" /> {t("goToAgenda")}
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -144,18 +167,18 @@ export default function CalendarPage() {
               ) : (
                 <>
                   {/* Intestazioni giorni */}
-                  <div className="grid grid-cols-7 gap-1 mb-1">
+                  <div className="grid grid-cols-7 gap-1.5 mb-2">
                     {weekdayLabels.map(d => (
-                      <div key={d} className="text-center text-xs font-medium text-muted-foreground py-2">
+                      <div key={d} className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide py-2">
                         {d}
                       </div>
                     ))}
                   </div>
 
                   {/* Celle del calendario */}
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="grid grid-cols-7 gap-1.5">
                     {Array.from({ length: firstDay }).map((_, i) => (
-                      <div key={`empty-${i}`} className="aspect-square rounded-md bg-muted/20" />
+                      <div key={`empty-${i}`} className="aspect-square rounded-lg bg-muted/10" />
                     ))}
 
                     {Array.from({ length: daysInMonth }).map((_, i) => {
@@ -163,33 +186,47 @@ export default function CalendarPage() {
                       const isToday = day === today.getDate() && month === today.getMonth() + 1 && year === today.getFullYear();
                       const isSelected = day === selectedDay;
                       const dayEvents = eventsByDay[day] || [];
+                      const hasEvents = dayEvents.length > 0;
 
                       return (
                         <button
                           key={day}
                           onClick={() => setSelectedDay(day)}
-                          className={`aspect-square rounded-md border p-1 text-left transition-all hover:border-primary/50 ${
+                          className={`aspect-square rounded-lg border p-1.5 text-left transition-all hover:border-primary/50 hover:shadow-sm ${
                             isSelected
-                              ? "border-primary bg-primary/5"
+                              ? "border-primary bg-primary/10 shadow-sm"
                               : isToday
-                                ? "border-primary/40 bg-primary/5"
-                                : "border-border/50"
+                                ? "border-primary/50 bg-primary/5"
+                                : hasEvents
+                                  ? "border-border bg-card"
+                                  : "border-border/40"
                           }`}
                         >
-                          <p className={`text-xs font-medium ${isToday ? "text-primary" : ""}`}>
-                            {day}
-                          </p>
-                          {dayEvents.length > 0 && (
-                            <div className="mt-0.5 space-y-0.5">
-                              {dayEvents.slice(0, 2).map((e, j) => (
-                                <div
-                                  key={j}
-                                  className={`h-1 rounded-full ${TYPE_STYLES[e.type] || "bg-muted"}`}
-                                  style={{ width: "80%" }}
-                                />
-                              ))}
-                              {dayEvents.length > 2 && (
-                                <p className="text-[8px] text-muted-foreground">+{dayEvents.length - 2}</p>
+                          <div className="flex items-center justify-between">
+                            <p className={`text-xs font-semibold ${
+                              isToday ? "text-primary" : hasEvents ? "text-foreground" : "text-muted-foreground"
+                            }`}>
+                              {day}
+                            </p>
+                            {isToday && (
+                              <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                            )}
+                          </div>
+                          {hasEvents && (
+                            <div className="mt-1 space-y-1">
+                              {dayEvents.slice(0, 3).map((e, j) => {
+                                const colors = TYPE_COLORS[e.type] || TYPE_COLORS.task;
+                                return (
+                                  <div key={j} className="flex items-center gap-1">
+                                    <div className={`h-2 w-2 rounded-full shrink-0 ${colors.dot}`} />
+                                    <div className={`h-1.5 rounded-full flex-1 ${colors.dot} opacity-40`} />
+                                  </div>
+                                );
+                              })}
+                              {dayEvents.length > 3 && (
+                                <p className="text-xs font-medium text-muted-foreground pl-3">
+                                  +{dayEvents.length - 3}
+                                </p>
                               )}
                             </div>
                           )}
@@ -199,10 +236,10 @@ export default function CalendarPage() {
                   </div>
 
                   {/* Legenda */}
-                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-4 mt-5 text-xs text-muted-foreground">
                     {Object.values(LEGEND).map((l) => (
                       <span key={l.labelKey} className="flex items-center gap-1.5">
-                        <div className={`h-2 w-2 rounded-full ${l.dot}`} /> {t(l.labelKey)}
+                        <div className={`h-2.5 w-2.5 rounded-full ${l.dot}`} /> {t(l.labelKey)}
                       </span>
                     ))}
                   </div>
@@ -227,40 +264,47 @@ export default function CalendarPage() {
             </CardHeader>
             <CardContent>
               {selectedDay && selectedEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 gap-2 text-muted-foreground">
-                  <CalendarIcon className="h-8 w-8 text-muted-foreground/30" />
-                  <p className="text-xs">{t("noEvents")}</p>
+                <div className="flex flex-col items-center justify-center py-10 gap-3 text-muted-foreground">
+                  <div className="h-16 w-16 rounded-full bg-muted/30 flex items-center justify-center">
+                    <CalendarIcon className="h-8 w-8 text-muted-foreground/40" />
+                  </div>
+                  <p className="text-sm font-medium">{t("noEvents")}</p>
+                  <p className="text-xs text-muted-foreground/60">{t("clickDay")}</p>
                 </div>
               ) : selectedEvents.length > 0 ? (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {selectedEvents.map((event) => {
-                    const Icon = TYPE_ICONS[event.type] || CalendarIcon;
+                    const colors = TYPE_COLORS[event.type] || TYPE_COLORS.task;
+                    const Icon = colors.icon;
                     const time = fmtTime(event.date, locale);
                     const row = (
                       <div
-                        className={`flex items-start gap-2.5 rounded-lg border p-3 ${TYPE_STYLES[event.type] || ""}`}
+                        className={`flex items-start gap-3 rounded-xl border p-3.5 transition-all hover:shadow-sm ${colors.bg} ${colors.border}`}
                       >
-                        <Icon className="h-4 w-4 mt-0.5 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium">{event.title}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge variant="secondary" className="text-[9px]">
+                        <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${colors.dot}`}>
+                          <Icon className="h-4 w-4 text-white" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={`text-sm font-semibold leading-tight ${colors.text}`}>{event.title}</p>
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                            <Badge variant="secondary" className={`text-xs font-medium ${colors.text} ${colors.bg} ${colors.border}`}>
                               {badgeFor(event.type)}
                             </Badge>
                             {time && (
-                              <span className="text-[10px] text-muted-foreground">{time}</span>
+                              <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                                <Clock className="h-2.5 w-2.5" /> {time}
+                              </span>
                             )}
                             {event.timeSlot && (
-                              <span className="text-[10px] text-muted-foreground">{event.timeSlot}</span>
+                              <span className="text-xs text-muted-foreground">{event.timeSlot}</span>
                             )}
                             {event.value != null && (
-                              <span className="text-[10px] font-medium">€{event.value.toLocaleString()}</span>
+                              <span className="text-xs font-bold text-foreground">€{event.value.toLocaleString()}</span>
                             )}
                           </div>
                         </div>
                       </div>
                     );
-                    // Appuntamenti e task portano alle rispettive pagine di gestione
                     if (event.type === "appointment") {
                       return <Link key={event.id} href="/crm/agenda">{row}</Link>;
                     }
@@ -271,9 +315,11 @@ export default function CalendarPage() {
                   })}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-8 gap-2 text-muted-foreground">
-                  <CalendarIcon className="h-8 w-8 text-muted-foreground/30" />
-                  <p className="text-xs">{t("noDay")}</p>
+                <div className="flex flex-col items-center justify-center py-10 gap-3 text-muted-foreground">
+                  <div className="h-16 w-16 rounded-full bg-muted/30 flex items-center justify-center">
+                    <CalendarIcon className="h-8 w-8 text-muted-foreground/40" />
+                  </div>
+                  <p className="text-sm font-medium">{t("noDay")}</p>
                 </div>
               )}
             </CardContent>

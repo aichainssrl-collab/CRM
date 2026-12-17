@@ -645,6 +645,17 @@
       "last": "last",
       "error": "error",
       "idle": "idle"
+    },
+    "mcp": {
+      "title": "MCP Server",
+      "subtitle": "Model Context Protocol server to integrate the CRM with Claude and other AI clients",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "refresh": "Check",
+      "configTitle": "Client configuration",
+      "copyConfig": "Copy config",
+      "copied": "Configuration copied to clipboard",
+      "toolsTitle": "Available tools"
     }
   },
   "userAdmin": {

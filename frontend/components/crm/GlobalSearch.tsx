@@ -53,7 +53,7 @@ export function GlobalSearch() {
     const Icon = meta?.icon || FileSearch;
     return (
       <div className="py-1">
-        <p className="px-4 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+        <p className="px-4 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
           {title}
         </p>
         {items.map((item) => (
@@ -67,7 +67,7 @@ export function GlobalSearch() {
               <p className="text-sm truncate">{item.title}</p>
               <p className="text-xs text-muted-foreground truncate">{item.subtitle}</p>
             </div>
-            <Badge variant="secondary" className="text-[9px] shrink-0">{item.status}</Badge>
+            <Badge variant="secondary" className="text-xs shrink-0">{item.status}</Badge>
           </button>
         ))}
       </div>

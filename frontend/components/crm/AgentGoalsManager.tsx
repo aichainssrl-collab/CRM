@@ -107,11 +107,11 @@ export function AgentGoalsManager() {
                           ? "secondary"
                           : "outline"
                     }
-                    className="text-[9px]"
+                    className="text-xs"
                   >
                     {t(`status.${g.status ?? "pending"}`)}
                   </Badge>
-                  {g.isDefault && <Badge variant="outline" className="text-[9px]">{t("default")}</Badge>}
+                  {g.isDefault && <Badge variant="outline" className="text-xs">{t("default")}</Badge>}
                 </div>
                 {g.description && (
                   <p className="text-xs text-muted-foreground mt-1">{g.description}</p>

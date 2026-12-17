@@ -62,7 +62,7 @@ export function DueTasksCard({
           <CalendarClock className={`h-5 w-5 ${hasAlert ? "text-destructive" : "text-primary"}`} />
           {t("title")}
           {hasAlert && (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="destructive" className="text-xs">
               {overdue + today}
             </Badge>
           )}
@@ -121,15 +121,15 @@ export function DueTasksCard({
                       <p className="text-xs text-muted-foreground">{formatDue(task.dueDate)}</p>
                     </div>
                     {task.isOverdue ? (
-                      <Badge variant="destructive" className="text-[9px] shrink-0">
+                      <Badge variant="destructive" className="text-xs shrink-0">
                         {t("overdue")}
                       </Badge>
                     ) : task.isToday ? (
-                      <Badge variant="secondary" className="text-[9px] shrink-0">
+                      <Badge variant="secondary" className="text-xs shrink-0">
                         {t("today")}
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[9px] shrink-0">
+                      <Badge variant="outline" className="text-xs shrink-0">
                         {task.priority || "—"}
                       </Badge>
                     )}

@@ -136,15 +136,15 @@ function SequenceCard({ seq, outboxPending, onEdit, onDelete, onToggle, onEnroll
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-base truncate">{seq.name}</h3>
-              <Badge variant={seq.isActive ? "default" : "secondary"} className="text-[10px] shrink-0">
+              <Badge variant={seq.isActive ? "default" : "secondary"} className="text-xs shrink-0">
                 {seq.isActive ? t("active") : t("inactive")}
               </Badge>
-              <Badge variant="outline" className="text-[10px] shrink-0">
+              <Badge variant="outline" className="text-xs shrink-0">
                 {seq.requiresApproval === false ? t("autoSendBadge") : t("approvalBadge")}
               </Badge>
               {outboxPending > 0 && (
                 <Link href="/crm/outbox" className="shrink-0">
-                  <Badge className="text-[10px] gap-1 cursor-pointer">
+                  <Badge className="text-xs gap-1 cursor-pointer">
                     <Inbox className="h-3 w-3" /> {t("outboxPending", { count: outboxPending })}
                   </Badge>
                 </Link>
@@ -201,19 +201,19 @@ function SequenceCard({ seq, outboxPending, onEdit, onDelete, onToggle, onEnroll
           <div className="mt-4 flex gap-2">
             <div className="flex-1 rounded-md bg-success/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-success">{stats.active}</p>
-              <p className="text-[10px] text-muted-foreground">{t("statsActive")}</p>
+              <p className="text-xs text-muted-foreground">{t("statsActive")}</p>
             </div>
             <div className="flex-1 rounded-md bg-info/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-info">{stats.completed}</p>
-              <p className="text-[10px] text-muted-foreground">{t("statsCompleted")}</p>
+              <p className="text-xs text-muted-foreground">{t("statsCompleted")}</p>
             </div>
             <div className="flex-1 rounded-md bg-warning/10 px-3 py-2 text-center">
               <p className="text-lg font-bold text-warning">{stats.paused}</p>
-              <p className="text-[10px] text-muted-foreground">{t("statsPaused")}</p>
+              <p className="text-xs text-muted-foreground">{t("statsPaused")}</p>
             </div>
             <div className="flex-1 rounded-md bg-muted px-3 py-2 text-center">
               <p className="text-lg font-bold">{stats.completionRate}%</p>
-              <p className="text-[10px] text-muted-foreground">{t("statsRate")}</p>
+              <p className="text-xs text-muted-foreground">{t("statsRate")}</p>
             </div>
           </div>
         )}
@@ -222,7 +222,7 @@ function SequenceCard({ seq, outboxPending, onEdit, onDelete, onToggle, onEnroll
         <div className="mt-4 flex items-center gap-1">
           {seq.steps.map((step, i) => (
             <div key={i} className="flex items-center">
-              <div className="flex h-6 items-center rounded-full bg-primary/10 px-2 text-[10px] font-medium text-primary">
+              <div className="flex h-6 items-center rounded-full bg-primary/10 px-2 text-xs font-medium text-primary">
                 {i + 1}
                 {step.delayDays > 0 && (
                   <span className="ml-1 text-muted-foreground">+{step.delayDays}g</span>
@@ -247,19 +247,19 @@ function SequenceCard({ seq, outboxPending, onEdit, onDelete, onToggle, onEnroll
               <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto">
                 {seq.enrollments.map((en) => (
                   <div key={en.id} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
                       {en.leadName?.charAt(0).toUpperCase() || "?"}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium">{en.leadName || en.leadEmail}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {t("stepProgress", { current: en.currentStep + 1, total: seq.steps.length })}
                         {en.status === "active" && en.nextSendAt && (
                           <> · {t("nextSend")} {formatDateTime(en.nextSendAt)}</>
                         )}
                       </p>
                     </div>
-                    <Badge className={`text-[9px] ${STATUS_STYLES[en.status] || ""}`} variant="secondary">
+                    <Badge className={`text-xs ${STATUS_STYLES[en.status] || ""}`} variant="secondary">
                       {t(`status.${en.status}`)}
                     </Badge>
                     {en.status === "active" && (

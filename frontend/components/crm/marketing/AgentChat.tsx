@@ -64,7 +64,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       >
         {!isUser && (
           <div className="flex items-center justify-between mb-1.5">
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+            <Badge variant="secondary" className="text-xs px-1.5 py-0">
               <Sparkles className="h-2.5 w-2.5 mr-1" />
               AI Agent
             </Badge>
@@ -124,7 +124,7 @@ function ConversationSidebar({
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           </div>
         ) : conversations.length === 0 ? (
-          <p className="text-[10px] text-muted-foreground text-center py-8 px-4">
+          <p className="text-xs text-muted-foreground text-center py-8 px-4">
             {t("noHistory")}
           </p>
         ) : (
@@ -142,7 +142,7 @@ function ConversationSidebar({
                 <MessageSquare className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs truncate">{conv.title}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {new Date(conv.updatedAt).toLocaleDateString("it-IT")}
                   </p>
                 </div>
@@ -350,7 +350,7 @@ export function AgentChat() {
                 </Button>
               )}
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+            <p className="text-xs text-muted-foreground mt-1.5 px-1">
               {t("footer")}
             </p>
           </div>

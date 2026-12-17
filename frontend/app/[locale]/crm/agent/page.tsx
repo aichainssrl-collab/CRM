@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -141,7 +143,7 @@ export default function AgentPage() {
               {health?.llm?.model ? ` · ${health.llm.model}` : ""}
             </span>
             {typeof health?.pendingApprovals === "number" && health.pendingApprovals > 0 && (
-              <Badge variant="secondary" className="text-[10px]">{health.pendingApprovals} approvazioni</Badge>
+              <Badge variant="secondary" className="text-xs">{health.pendingApprovals} approvazioni</Badge>
             )}
           </div>
         </div>
@@ -189,9 +191,17 @@ export default function AgentPage() {
                       : "bg-muted/40 border border-border"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{turn.text}</p>
+                  {turn.role === "agent" ? (
+                    <div className="prose prose-sm dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {turn.text}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap">{turn.text}</p>
+                  )}
                   {turn.role === "agent" && turn.mode && (
-                    <Badge variant="secondary" className="mt-2 text-[10px]">
+                    <Badge variant="secondary" className="mt-2 text-xs">
                       {t(`mode.${turn.mode}`)}
                     </Badge>
                   )}
@@ -270,7 +280,7 @@ export default function AgentPage() {
               <ShieldCheck className="h-3.5 w-3.5" />
               Approvazioni
               {approvals.length > 0 && (
-                <Badge variant="secondary" className="ml-1 text-[10px]">{approvals.length}</Badge>
+                <Badge variant="secondary" className="ml-1 text-xs">{approvals.length}</Badge>
               )}
             </Button>
             <Button
@@ -303,7 +313,7 @@ export default function AgentPage() {
                 <div key={a.id} className="rounded-md border p-2 space-y-2">
                   <div className="flex items-center gap-2">
                     <code className="text-xs font-medium">{a.tool}</code>
-                    <Badge variant="outline" className="text-[9px]">pending</Badge>
+                    <Badge variant="outline" className="text-xs">pending</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">{a.reason}</p>
                   <div className="flex gap-2">
@@ -339,7 +349,7 @@ export default function AgentPage() {
               )}
               {facts.map((f) => (
                 <div key={f.id} className="rounded-md border p-2">
-                  <Badge variant="secondary" className="text-[9px]">{f.kind}</Badge>
+                  <Badge variant="secondary" className="text-xs">{f.kind}</Badge>
                   <p className="mt-1 text-xs">{f.text}</p>
                 </div>
               ))}
@@ -354,7 +364,7 @@ export default function AgentPage() {
               {runs.map((r) => (
                 <div key={r.id} className="rounded-md border p-2 text-xs space-y-1">
                   <div className="flex items-center gap-2">
-                    <Badge variant={r.ok ? "secondary" : "destructive"} className="text-[9px]">
+                    <Badge variant={r.ok ? "secondary" : "destructive"} className="text-xs">
                       {r.mode}
                     </Badge>
                     <span className="text-muted-foreground">{r.durationMs}ms</span>

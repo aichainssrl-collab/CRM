@@ -98,9 +98,9 @@ export function AgentSkillsManager() {
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-sm">{s.title}</p>
-                    <Badge variant="secondary" className="text-[9px]">{s.category}</Badge>
-                    {s.isDefault && <Badge variant="outline" className="text-[9px]">{t("default")}</Badge>}
-                    {!s.isActive && <Badge variant="destructive" className="text-[9px]">{t("inactive")}</Badge>}
+                    <Badge variant="secondary" className="text-xs">{s.category}</Badge>
+                    {s.isDefault && <Badge variant="outline" className="text-xs">{t("default")}</Badge>}
+                    {!s.isActive && <Badge variant="destructive" className="text-xs">{t("inactive")}</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
                 </div>
@@ -128,7 +128,7 @@ export function AgentSkillsManager() {
               {!!s.triggers?.length && (
                 <div className="flex flex-wrap gap-1">
                   {s.triggers.map((tr) => (
-                    <Badge key={tr} variant="outline" className="text-[9px]">{tr}</Badge>
+                    <Badge key={tr} variant="outline" className="text-xs">{tr}</Badge>
                   ))}
                 </div>
               )}

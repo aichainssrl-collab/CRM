@@ -66,7 +66,7 @@ function StatCard({ label, value, sub, icon: Icon, accent }: {
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground truncate">{label}</p>
         <p className="text-xl font-bold tracking-tight">{value}</p>
-        {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </div>
     </div>
   );
@@ -183,7 +183,7 @@ export default function AdminPage() {
                     <div className="space-y-1.5">
                       {Object.entries(auditStats.byAction).map(([action, count]) => (
                         <div key={action} className="flex items-center justify-between text-sm">
-                          <Badge variant="secondary" className={`text-[10px] ${ACTION_COLORS[action] || ""}`}>
+                          <Badge variant="secondary" className={`text-xs ${ACTION_COLORS[action] || ""}`}>
                             {ACTION_LABELS[action] || action}
                           </Badge>
                           <span className="font-medium tabular-nums">{count}</span>
@@ -230,16 +230,16 @@ export default function AdminPage() {
               <div className="space-y-2">
                 {auditEntries.map((entry) => (
                   <div key={entry.id} className="flex items-center gap-3 rounded-lg border bg-card p-3 hover:bg-muted/30 transition-colors">
-                    <Badge variant="secondary" className={`text-[9px] shrink-0 ${ACTION_COLORS[entry.action] || ""}`}>
+                    <Badge variant="secondary" className={`text-xs shrink-0 ${ACTION_COLORS[entry.action] || ""}`}>
                       {ACTION_LABELS[entry.action] || entry.action}
                     </Badge>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm truncate">{entry.description || `${entry.action} ${ENTITY_LABELS[entry.entityType] || entry.entityType}`}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         <span className="font-medium">{entry.userName}</span> · {ENTITY_LABELS[entry.entityType] || entry.entityType}
                       </p>
                     </div>
-                    <span className="text-[10px] text-muted-foreground shrink-0">{formatDate(entry.createdAt)}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">{formatDate(entry.createdAt)}</span>
                   </div>
                 ))}
               </div>

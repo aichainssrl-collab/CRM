@@ -228,7 +228,7 @@ export default function DashboardPage() {
                       </p>
                       <p className="truncate text-xs text-muted-foreground">{lead.companyName ?? lead.email}</p>
                     </div>
-                    <Badge variant="secondary" className="shrink-0 text-[10px]">
+                    <Badge variant="secondary" className="shrink-0 text-xs">
                       {lead.pipelineStage ?? "new"}
                     </Badge>
                   </div>

@@ -46,7 +46,7 @@ export function LeadTable({ leads, isLoading, selectedIds, onToggleSelect, onTog
 
   return (
     <div className="flex-1 overflow-auto min-w-0">
-      <Table className="table-fixed w-full">
+      <Table className="table-fixed w-full min-w-[1050px]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-10 shrink-0">
@@ -96,11 +96,11 @@ export function LeadTable({ leads, isLoading, selectedIds, onToggleSelect, onTog
                 <span className="block truncate">{lead.companyName || "-"}</span>
               </TableCell>
               <TableCell>
-                <span className="text-sm text-muted-foreground">{lead.phone || "-"}</span>
+                <span className="block truncate text-sm text-muted-foreground">{lead.phone || "-"}</span>
               </TableCell>
               <TableCell>
                 {lead.industry ? (
-                  <span className="inline-flex items-center rounded-md bg-info-muted px-2 py-0.5 text-xs font-medium text-info">
+                  <span className="inline-flex items-center rounded-md bg-info-muted px-2 py-0.5 text-xs font-medium text-info max-w-full truncate">
                     {lead.industry}
                   </span>
                 ) : (
@@ -108,7 +108,7 @@ export function LeadTable({ leads, isLoading, selectedIds, onToggleSelect, onTog
                 )}
               </TableCell>
               <TableCell>
-                <span className="text-sm">{lead.roleTitle || "-"}</span>
+                <span className="block truncate text-sm">{lead.roleTitle || "-"}</span>
               </TableCell>
               <TableCell>
                 <StatusBadge status={lead.pipelineStage} />

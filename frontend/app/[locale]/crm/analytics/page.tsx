@@ -172,7 +172,7 @@ function VelocityChart({ data, loading }: { data?: VelocityItem[]; loading: bool
               <ChartTooltip
                 content={<ChartTooltipContent
                   formatter={(value, name) => [`${value} giorni`, "Tempo medio"]}
-                  labelFormatter={(label) => STAGE_LABELS[label] || label}
+                  labelFormatter={(label) => STAGE_LABELS[String(label)] || String(label)}
                 />}
                 cursor={{ fill: "var(--muted)", opacity: 0.3 }}
               />
@@ -337,7 +337,7 @@ export default function AnalyticsPage() {
                         const label = name === "totalValue" ? "Totale" : "Ponderato";
                         return [formatEUR(value as number), label];
                       }}
-                      labelFormatter={(label) => STAGE_LABELS[label] || label}
+                      labelFormatter={(label) => STAGE_LABELS[String(label)] || String(label)}
                     />}
                     cursor={{ fill: "var(--muted)", opacity: 0.3 }}
                   />
@@ -369,7 +369,7 @@ export default function AnalyticsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-medium truncate">{rep.userName}</p>
-                        <Badge variant="secondary" className="text-[10px] ml-2 shrink-0">
+                        <Badge variant="secondary" className="text-xs ml-2 shrink-0">
                           Win {rep.winRate}%
                         </Badge>
                       </div>
@@ -408,7 +408,7 @@ export default function AnalyticsPage() {
         <CardContent>
           {cohortsLoading ? <ChartSkeleton /> : !cohorts?.length ? <EmptyChart message="Nessun dato" /> : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[650px]">
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-2 pr-4 font-medium text-muted-foreground">Mese</th>
@@ -428,19 +428,19 @@ export default function AnalyticsPage() {
                       <td className="text-right py-2.5 px-3 tabular-nums">{row.total}</td>
                       <td className="text-right py-2.5 px-3 tabular-nums">{row.contacted}</td>
                       <td className="text-right py-2.5 px-3">
-                        <Badge variant={row.contactRate >= 50 ? "default" : "secondary"} className="text-[10px]">
+                        <Badge variant={row.contactRate >= 50 ? "default" : "secondary"} className="text-xs">
                           {row.contactRate}%
                         </Badge>
                       </td>
                       <td className="text-right py-2.5 px-3 tabular-nums">{row.qualified}</td>
                       <td className="text-right py-2.5 px-3">
-                        <Badge variant={row.qualifyRate >= 20 ? "default" : "secondary"} className="text-[10px]">
+                        <Badge variant={row.qualifyRate >= 20 ? "default" : "secondary"} className="text-xs">
                           {row.qualifyRate}%
                         </Badge>
                       </td>
                       <td className="text-right py-2.5 px-3 tabular-nums">{row.converted}</td>
                       <td className="text-right py-2.5 pl-3">
-                        <Badge variant={row.convertRate >= 5 ? "default" : "secondary"} className="text-[10px]">
+                        <Badge variant={row.convertRate >= 5 ? "default" : "secondary"} className="text-xs">
                           {row.convertRate}%
                         </Badge>
                       </td>

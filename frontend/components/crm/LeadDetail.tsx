@@ -29,7 +29,7 @@ function EnrichmentBadge({ enrichedAt, source }: { enrichedAt?: string; source?:
         <TooltipTrigger>
           <Badge
             variant="secondary"
-            className="gap-1 text-[10px] text-success bg-success-muted border border-success/20"
+            className="gap-1 text-xs text-success bg-success-muted border border-success/20"
           >
             <CheckCircle2 className="h-3 w-3" />
             {t("enriched")}
@@ -60,7 +60,7 @@ function InfoRow({
     <div className="flex items-start gap-2 text-sm">
       <Icon className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <span className="text-[11px] text-muted-foreground uppercase tracking-wide block">{label}</span>
+        <span className="text-xs text-muted-foreground uppercase tracking-wide block">{label}</span>
         {href ? (
           <a
             href={href}
@@ -162,7 +162,7 @@ export function LeadDetail({ lead }: { lead: Lead }) {
         )}
 
         <div>
-          <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
             {t("contacts")}
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -187,7 +187,7 @@ export function LeadDetail({ lead }: { lead: Lead }) {
         <Separator />
 
         <div>
-          <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
             {t("companyInfo")}
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -207,7 +207,7 @@ export function LeadDetail({ lead }: { lead: Lead }) {
               <div className="flex items-start gap-2 text-sm">
                 <Shield className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <div>
-                  <span className="text-[11px] text-muted-foreground uppercase tracking-wide block">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide block">
                     {t("privacyPolicy")}
                   </span>
                   <span className={hasPrivacy ? "text-success text-sm" : "text-warning text-sm"}>
@@ -223,7 +223,7 @@ export function LeadDetail({ lead }: { lead: Lead }) {
           <>
             <Separator />
             <div>
-              <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
                 <Code2 className="h-3.5 w-3.5" />
                 {t("techStack")}
               </h4>
@@ -242,7 +242,7 @@ export function LeadDetail({ lead }: { lead: Lead }) {
           <>
             <Separator />
             <div>
-              <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
                 <Tag className="h-3.5 w-3.5" />
                 {t("tags")}
               </h4>

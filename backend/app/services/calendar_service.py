@@ -8,6 +8,17 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _iso(dt) -> str | None:
+    """ISO string con timezone UTC esplicito — JS parsing corretto."""
+    if not dt:
+        return None
+    if isinstance(dt, datetime):
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.isoformat()
+    return str(dt)
+
+
 async def get_calendar_events(year: int, month: int) -> list[dict]:
     """Get all events (tasks, bookings, deal deadlines) for a given month."""
     start = datetime(year, month, 1, tzinfo=timezone.utc)
@@ -28,7 +39,7 @@ async def get_calendar_events(year: int, month: int) -> list[dict]:
             "id": task["_id"],
             "type": "task",
             "title": task.get("title", ""),
-            "date": task.get("dueDate").isoformat() if task.get("dueDate") else None,
+            "date": _iso(task.get("dueDate")),
             "status": task.get("status", "open"),
             "assignedTo": task.get("assignedTo"),
         })
@@ -43,7 +54,7 @@ async def get_calendar_events(year: int, month: int) -> list[dict]:
             "id": booking["_id"],
             "type": "booking",
             "title": f"Demo — {booking.get('firstName', '')} {booking.get('lastName', '')}".strip(),
-            "date": booking.get("preferredDate").isoformat() if booking.get("preferredDate") else None,
+            "date": _iso(booking.get("preferredDate")),
             "status": booking.get("status", "pending"),
             "timeSlot": booking.get("timeSlot"),
         })
@@ -59,11 +70,11 @@ async def get_calendar_events(year: int, month: int) -> list[dict]:
             "id": appt["_id"],
             "type": "appointment",
             "title": appt.get("title", ""),
-            "date": appt.get("startTime").isoformat() if appt.get("startTime") else None,
+            "date": _iso(appt.get("startTime")),
             "status": appt.get("status", "scheduled"),
             "assignedTo": appt.get("assignedTo"),
             "meetingType": appt.get("meetingType"),
-            "endTime": appt.get("endTime").isoformat() if appt.get("endTime") else None,
+            "endTime": _iso(appt.get("endTime")),
         })
 
     # Deal expected close dates
@@ -77,7 +88,7 @@ async def get_calendar_events(year: int, month: int) -> list[dict]:
             "id": deal["_id"],
             "type": "deal",
             "title": f"Deal: {deal.get('title', '')}",
-            "date": deal.get("expectedClose").isoformat() if deal.get("expectedClose") else None,
+            "date": _iso(deal.get("expectedClose")),
             "status": deal.get("stage", "new"),
             "value": deal.get("value"),
         })
@@ -103,7 +114,7 @@ async def get_upcoming_events(days: int = 7) -> list[dict]:
             "id": task["_id"],
             "type": "task",
             "title": task.get("title", ""),
-            "date": task.get("dueDate").isoformat() if task.get("dueDate") else None,
+            "date": _iso(task.get("dueDate")),
         })
 
     # Bookings
@@ -117,7 +128,7 @@ async def get_upcoming_events(days: int = 7) -> list[dict]:
             "id": booking["_id"],
             "type": "booking",
             "title": f"Demo — {booking.get('firstName', '')} {booking.get('lastName', '')}".strip(),
-            "date": booking.get("preferredDate").isoformat() if booking.get("preferredDate") else None,
+            "date": _iso(booking.get("preferredDate")),
         })
 
     # Appuntamenti (F16)
@@ -131,7 +142,7 @@ async def get_upcoming_events(days: int = 7) -> list[dict]:
             "id": appt["_id"],
             "type": "appointment",
             "title": appt.get("title", ""),
-            "date": appt.get("startTime").isoformat() if appt.get("startTime") else None,
+            "date": _iso(appt.get("startTime")),
             "assignedTo": appt.get("assignedTo"),
             "meetingType": appt.get("meetingType"),
         })

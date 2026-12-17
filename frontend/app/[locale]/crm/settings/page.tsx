@@ -35,7 +35,8 @@ import {
 import { AgentSettingsForm } from "@/components/crm/AgentSettingsForm";
 import { AgentSkillsManager } from "@/components/crm/AgentSkillsManager";
 import { AgentGoalsManager } from "@/components/crm/AgentGoalsManager";
-import { Bot, Sparkles, Target } from "lucide-react";
+import { McpSettingsCard } from "@/components/crm/McpSettingsCard";
+import { Bot, Sparkles, Target, Server } from "lucide-react";
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
@@ -69,6 +70,7 @@ export default function SettingsPage() {
     { label: t("notifications"), icon: Bell, id: "notifications" },
     { label: t("security"), icon: Shield, id: "security" },
     { label: t("integrations"), icon: Plug, id: "integrations" },
+    { label: "MCP", icon: Server, id: "mcp" },
   ];
 
   useEffect(() => {
@@ -376,7 +378,7 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {NAV_ITEMS.filter((n) => !["profile", "integrations", "agent", "skills", "goals", "security"].includes(n.id)).map((item) => (
+          {NAV_ITEMS.filter((n) => !["profile", "integrations", "agent", "skills", "goals", "security", "mcp"].includes(n.id)).map((item) => (
             <TabsContent key={item.id} value={item.id}>
               <Card>
                 <CardHeader>
@@ -469,7 +471,7 @@ export default function SettingsPage() {
                             {t("scheduler.last")}: {j.lastRunAt ? new Date(j.lastRunAt).toLocaleString() : "—"}
                           </p>
                         </div>
-                        <Badge variant={j.lastStatus === "error" ? "destructive" : "secondary"} className="text-[10px]">
+                        <Badge variant={j.lastStatus === "error" ? "destructive" : "secondary"} className="text-xs">
                           {j.lastStatus === "error" ? t("scheduler.error") : (j.lastStatus || t("scheduler.idle"))}
                         </Badge>
                       </div>
@@ -478,6 +480,10 @@ export default function SettingsPage() {
                 </Card>
               ) : null}
             </div>
+          </TabsContent>
+
+          <TabsContent value="mcp">
+            <McpSettingsCard />
           </TabsContent>
         </div>
       </Tabs>

@@ -58,7 +58,7 @@ function NotificationItem({ notif, onRead }: { notif: Notification; onRead: (id:
           {unread && <div className="h-2 w-2 shrink-0 rounded-full bg-primary mt-1" />}
         </div>
         <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{notif.body}</p>
-        <p className="text-[10px] text-muted-foreground/60 mt-1">{formatTime(notif.createdAt)}</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">{formatTime(notif.createdAt)}</p>
       </div>
     </div>
   );
@@ -79,7 +79,7 @@ export function NotificationBell() {
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
           <Badge
-            className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px] bg-destructive text-destructive-foreground"
+            className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-destructive text-destructive-foreground"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </Badge>
