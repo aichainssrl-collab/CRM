@@ -2,28 +2,60 @@
 
 CRM B2B per AiChain Solutions — gestione lead, pipeline commerciale, email automation, analytics avanzate, marketing AI e CRM agent conversazionale.
 
+> **[Ultima release: v2026.12.17](https://github.com/aichainssrl-collab/CRM/releases/tag/v2026.12.17)** — Bugfix completo (29/29), Design Audit, MCP Server
+
 ## Stack Tecnologico
 
 | Layer | Tecnologia |
 |---|---|
 | **Backend** | Python 3.12, FastAPI, Motor (MongoDB async), Pydantic v2 |
-| **Frontend** | Next.js 14 (App Router), shadcn/ui, Tailwind CSS, TanStack Query |
+| **Frontend** | Next.js 14 (App Router), shadcn/ui, Tailwind CSS, TanStack Query, next-themes |
 | **Database** | MongoDB (Docker locale / Atlas produzione) |
 | **Auth** | Firebase Auth (JWT verification lato backend) |
 | **Email** | Resend API (EU server) |
 | **LLM** | litellm multi-provider (OpenAI, Anthropic, Gemini, Ollama, custom OpenAI-compatible) |
+| **MCP** | Model Context Protocol server (24 tool CRUD per Claude e client AI) |
+
+## Novità v2026.12.17
+
+### 🎨 Design Audit completo
+- **Dark mode** — toggle chiaro/scuro nella sidebar, WCAG AA compliance
+- **Token semantici** — zero colori hardcodati, palette unificata
+- **Tabelle** — scroll orizzontale su 9 tabelle, nessuna sovrapposizione testo
+- **Accessibilità** — testo minimo 12px, contrasto AA, media query prefers-reduced-motion
+
+### 🔧 MCP Server (Model Context Protocol)
+- **24 tool** per Claude Desktop e client AI: leads, deals, task, attività, utenti, prodotti, ricerca globale, statistiche
+- **Date relative** — `+3d`, `+1w`, `+2h`, `+30m` nei workflow e task
+- **Integrato nell'agent** — tool-calling LLM routing tramite MCP
+- Configurazione pronta per Claude Desktop (`mcp-server/claude_desktop_config.json`)
+
+### 🤖 CRM Agent potenziato
+- **LLM-first** — le domande vanno al modello, i comandi al parser regex
+- **Ricerca scored** — `_find_lead` con punteggio per pertinenza, zero risultati casuali
+- **Markdown rendering** — risposte formattate con tabelle, liste, grassetto
+- **Anti-enumeration** — password reset risponde sempre "email inviata"
+
+### ⚙️ Workflow automation
+- **Date relative** — `dueDate: "+3d"` (3 giorni, `+1w`, `+2h`, `+30m`)
+- **Trigger a data** — `date_reached` con `scheduledFor`, scheduler ogni 5 min
+- **Condizioni email** — `email_responded` / `email_not_responded`
+- **Trigger completi** — `lead_created` da tutti i percorsi, `proposal_accepted`, `task_completed`
+- **Invio email reale** — azione workflow collegata a Resend
 
 ## Stato Progetto
 
 | | |
 |---|---|
 | **Fasi** | 3–20 complete · Agent platform A–G |
-| **Test** | 422 backend (pytest, in locale) + 29 frontend (Vitest, in CI su `ef89687`) |
+| **Test** | 87 frontend (Vitest) + 22 MCP (Node.js) + 422 backend (pytest) |
+| **Bug** | 29/29 risolti ([BUGLOG.md](BUGLOG.md)) |
 | **Router API** | 30 |
-| **Sezioni frontend** | 21 (it/en) |
-| **Deploy prod** | In pausa — secrets GCP incompleti (`mongodb-uri`, Resend, Apollo) |
+| **Sezioni frontend** | 21 (it/en) + toggle dark mode |
+| **MCP Server** | 24 tool, 22/22 test |
+| **Deploy prod** | Cloud Build → Cloud Run (trigger su push `main`) |
 
-Ultima verifica: 2026-12-01 · `ef89687`
+Ultima verifica: 2026-12-17 · `e3dac32`
 
 > ⚠️ La configurazione di deploy ha problemi aperti. Prima di usare le sequenze su dati esistenti, controllare le vecchie iscrizioni. Inoltre **gli invii a freddo sono bloccati**. Dettagli e prossimi passi: [Stato del progetto](docs/wiki/07_Stato_Progetto.md).
 
@@ -35,6 +67,7 @@ Ultima verifica: 2026-12-01 · `ef89687`
 - **Comms**: WhatsApp/Inbox, Notifications, Export, Reports narrativi
 - **Compliance**: GDPR (export, erase, consents append-only)
 - **CRM Agent (A–G)**: chat, tool (create/update lead, deals, tasks…), config goal/soul/rules, skills stile Claude, goals auto-update, knowledge search, planner multi-step, azioni approvate
+- **MCP Server**: 24 tool per integrazione con Claude Desktop e client AI
 - **PDF**: fpdf2 (proposte, fatture, executive brief)
 
 ## Avvio con Docker (consigliato)
@@ -53,6 +86,41 @@ docker compose down               # ferma tutto e conserva i dati (con -v li CAN
 Dopo una modifica al codice o alle variabili `NEXT_PUBLIC_*`, usare di nuovo `--build`. I dati sono separati da quelli del container `mongodb-crm`.
 
 **Login senza credenziali Firebase (solo locale):** aggiungere `-f docker-compose.yml -f docker-compose.local-auth.yml` subito dopo `docker compose` in tutti i comandi. Poi eseguire `run --rm create-admin` per scegliere la password di `admin@aichain.it`. ⚠️ Mai in produzione: vedi [ADR-004](docs/wiki/04_ADRs/004_Login_Locale_Emulatore.md).
+
+## MCP Server per Claude
+
+Il CRM include un server [Model Context Protocol](https://modelcontextprotocol.io/) per integrare Claude Desktop e altri client AI.
+
+### Configurazione Claude Desktop
+
+Aggiungi a `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "crm-aichain": {
+      "command": "node",
+      "args": ["percorso/a/CRM/mcp-server/index.js"],
+      "env": {
+        "MONGODB_URI": "mongodb://localhost:27017",
+        "MONGODB_DB_NAME": "crm-aichain-db"
+      }
+    }
+  }
+}
+```
+
+### Tool disponibili (24)
+
+| Categoria | Tool |
+|---|---|
+| **Leads** | `list_leads`, `get_lead`, `create_lead`, `update_lead`, `delete_lead` |
+| **Deals** | `list_deals`, `get_deal`, `create_deal`, `update_deal`, `delete_deal` |
+| **Tasks** | `list_tasks`, `get_task`, `create_task`, `update_task`, `complete_task`, `delete_task` |
+| **Attività** | `list_activities`, `create_activity` |
+| **Utenti** | `list_users` |
+| **Prodotti** | `list_products`, `get_product`, `create_product` |
+| **Ricerca** | `crm_search`, `crm_stats` |
 
 ## Avvio manuale (sviluppo)
 
@@ -95,19 +163,21 @@ CRM-AICHAIN/
 │   │   ├── deps.py               # Auth dependencies
 │   │   ├── middleware.py         # Security headers
 │   │   ├── routers/              # 30 router API
-│   │   ├── services/             # Business logic
+│   │   ├── services/             # Business logic + MCP client
 │   │   ├── schemas/              # Pydantic models
 │   │   └── tasks/                # Cloud Tasks handlers
+│   ├── mcp-server/               # MCP server (tool per Claude)
 │   ├── tests/                    # 422 test (pytest)
 │   ├── init_db.py                # MongoDB indexes
 │   └── seed_local.py             # Dev seed data
 ├── frontend/
 │   ├── app/[locale]/crm/         # CRM pages (it/en)
-│   ├── components/crm/           # Business components
+│   ├── components/crm/           # Business components + ThemeToggle + McpSettingsCard
 │   ├── components/ui/            # shadcn/ui
 │   ├── hooks/                    # React Query hooks
 │   ├── lib/                      # API client, auth, export
 │   └── messages/                 # i18n (it/en)
+├── mcp-server/                   # MCP server standalone (per Claude Desktop)
 └── docs/wiki/                    # Documentazione progetto
 ```
 
@@ -125,9 +195,9 @@ CRM-AICHAIN/
 | **Analytics** | `/api/v1/analytics/` | Funnel, velocity, forecast, cohorts |
 | **Reports** | `/api/v1/reports/` | Report narrativi, send via email |
 | **Products** | `/api/v1/products/` | Catalogo prodotti |
-| **Proposals** | `/api/v1/proposals/` | Proposte commerciali + PDF |
+| **Proposals** | `/api/v1/proposals/` | Proposte commerciali + PDF (totali one_time/recurring separati) |
 | **Invoices** | `/api/v1/invoices/` | Fatture + PDF |
-| **Workflows** | `/api/v1/workflows/` | Automazioni |
+| **Workflows** | `/api/v1/workflows/` | Automazioni (date relative, trigger a data, condizioni email) |
 | **Email Sequences** | `/api/v1/email-sequences/` | Drip campaigns |
 | **Email Templates** | `/api/v1/email-templates/` | Template email |
 | **Content** | `/api/v1/content/` | Content library |
@@ -144,12 +214,15 @@ CRM-AICHAIN/
 ## Testing
 
 ```bash
-cd backend
-source venv/bin/activate
-python -m pytest tests/ -v
-```
+# Frontend (87 test)
+cd frontend && npx vitest run
 
-422 test (quelli del servizio sequenze richiedono MongoDB) che coprono: security, CORS, input validation, rate limiting, CRUD, analytics, email sequences, notifications, export, agent tools, LLM settings, PDF, workflows, competitor monitor.
+# MCP server (22 test)
+cd mcp-server && node test.js
+
+# Backend (422 test)
+cd backend && python -m pytest tests/ -v
+```
 
 ## Ambiente
 
@@ -178,12 +251,12 @@ DEBUG=true
 - Activities e gdpr_consents append-only
 - GDPR: export dati, cancellazione, audit trail
 - Regex su input utente con `re.escape` (no ReDoS)
+- Anti-enumeration su password reset
+- Blocco invii a email segnaposto nelle sequenze
 
 ## Deploy
 
-Cloud Run via Cloud Build (`cloudbuild.yaml`). Vedi `docs/deploy-cloud-run.md`.
-
-> **Nota:** il deploy di produzione è attualmente **in pausa** finché lo sviluppo non è completo e non esiste un MongoDB URI di produzione. Infra GCP parziale presente (registry, SA); secrets `mongodb-uri`, `RESEND_API_KEY`, `APOLLO_API_KEY` ancora da popolare.
+Cloud Run via Cloud Build (`cloudbuild.yaml`). Trigger automatico su push a `main`. Vedi `docs/deploy-cloud-run.md`.
 
 ---
 
