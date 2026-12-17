@@ -2,6 +2,11 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
 
+class TaskComment(BaseModel):
+    text: str
+    userId: str
+    createdAt: Optional[datetime] = None
+
 class TaskBase(BaseModel):
     title: str
     description: Optional[str] = None
@@ -21,12 +26,15 @@ class TaskUpdate(BaseModel):
     priority: Optional[str] = None
     dueDate: Optional[datetime] = None
     completedAt: Optional[datetime] = None
+    status: Optional[str] = None
 
 class TaskResponse(TaskBase):
     id: str
-    leadId: str
+    leadId: Optional[str] = None  # CRM-05: task interni senza lead
     createdBy: str
+    status: str = "open"
     completedAt: Optional[datetime] = None
+    comments: list[TaskComment] = []  # CRM-06: commenti sul task
     createdAt: datetime
     updatedAt: datetime
     deletedAt: Optional[datetime] = None

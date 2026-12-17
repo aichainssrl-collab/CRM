@@ -32,6 +32,7 @@ COLLECTION = "scheduler_locks"
 JOB_SEQUENCES = "email_sequences"
 JOB_TASK_REMINDERS = "task_reminders"
 JOB_APPOINTMENT_REMINDERS = "appointment_reminders"
+JOB_SCHEDULED_WORKFLOWS = "scheduled_workflows"
 
 
 async def _run_sequences() -> dict:
@@ -50,11 +51,18 @@ async def _run_appointment_reminders() -> dict:
     return await send_due_appointment_reminders()
 
 
+async def _run_scheduled_workflows() -> dict:
+    from app.services.workflow_service import run_scheduled_workflows
+    results = await run_scheduled_workflows()
+    return {"executed": len(results), "results": results}
+
+
 # interval_key = nome della variabile su settings (secondi)
 JOBS: dict[str, dict] = {
     JOB_SEQUENCES: {"fn": _run_sequences, "interval_key": "SCHEDULER_SEQUENCES_INTERVAL"},
     JOB_TASK_REMINDERS: {"fn": _run_task_reminders, "interval_key": "SCHEDULER_TASK_REMINDERS_INTERVAL"},
     JOB_APPOINTMENT_REMINDERS: {"fn": _run_appointment_reminders, "interval_key": "SCHEDULER_APPOINTMENT_REMINDERS_INTERVAL"},
+    JOB_SCHEDULED_WORKFLOWS: {"fn": _run_scheduled_workflows, "interval_key": "SCHEDULER_WORKFLOWS_INTERVAL"},
 }
 
 

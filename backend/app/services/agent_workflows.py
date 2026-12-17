@@ -59,9 +59,9 @@ async def run_inbound_lead_workflow(
     except Exception as exc:
         steps.append({"tool": "append_activity", "ok": False, "error": str(exc)})
 
-    # 3) Follow-up task
+    # 3) Follow-up task — solo per lead nuovi (CRM-23: evita duplicati su lead già lavorati)
     task_id = None
-    if create_followup_task:
+    if create_followup_task and lead.get("status") == "new":
         try:
             now = utcnow()
             task_id = new_id()

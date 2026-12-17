@@ -12,10 +12,12 @@ export function TaskItem({ task }: { task: Task }) {
   const { mutate: deleteTask } = useDeleteTask(task.leadId);
 
   const handleToggle = () => {
+    const isCompleted = !!task.completedAt;
     updateTask({
       id: task.id,
       data: {
-        completedAt: task.completedAt ? undefined : new Date().toISOString(),
+        completedAt: isCompleted ? undefined : new Date().toISOString(),
+        status: isCompleted ? "open" : "completed",
       }
     });
   };

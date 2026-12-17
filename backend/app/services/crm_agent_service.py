@@ -526,6 +526,12 @@ async def _create_lead(args: dict, user_id: str) -> dict:
         "deletedAt": None,
     }
     await db["leads"].insert_one(doc)
+    # CRM-19: emetti trigger workflow per lead creati da agent/MCP
+    try:
+        from app.services import workflow_service
+        await workflow_service.run_workflows("lead_created", doc, user_id)
+    except Exception:
+        pass
     return {
         "ok": True,
         "leadId": doc["_id"],
@@ -1453,7 +1459,15 @@ _MCP_TOOLS = frozenset({
 
 async def _mcp_dispatch(name: str, args: dict, user_id: str) -> dict:
     from app.services import mcp_client
-    return await mcp_client.call_tool(name, args)
+    result = await mcp_client.call_tool(name, args)
+    # CRM-19: emetti trigger workflow per lead creati via MCP
+    if name == "create_lead" and result.get("ok") and result.get("lead"):
+        try:
+            from app.services import workflow_service
+            await workflow_service.run_workflows("lead_created", result["lead"], user_id)
+        except Exception:
+            pass
+    return result
 
 
 async def run_tool(

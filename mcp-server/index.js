@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * MCP server per AiChain CRM — accesso completo (admin).
  * Espone leads, deals, task, attività e utenti come tool per Claude.
@@ -103,7 +103,7 @@ const dealCreate = {
   leadId: z.string().optional().describe("ID lead collegato"),
   value: z.number().optional().describe("Valore economico"),
   currency: z.string().optional().describe("Valuta (default EUR)"),
-  stage: z.enum(["new", "contacted", "qualified", "proposal", "won", "lost"]).optional().describe("Fase = colonna della pipeline (new, contacted, qualified, proposal, won, lost). Default new"),
+  stage: z.enum(["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]).optional().describe("Fase = colonna della pipeline (new, contacted, qualified, proposal, won, lost). Default new"),
   probability: z.number().min(0).max(100).optional().describe("Probabilità chiusura (%)"),
   expectedClose: z.string().optional().describe("Data chiusura prevista (ISO), campo letto dalla pipeline"),
   assignedTo: z.string().optional().describe("UID utente assegnatario"),
@@ -117,7 +117,7 @@ const dealUpdate = {
   leadId: z.string().optional(),
   value: z.number().optional(),
   currency: z.string().optional(),
-  stage: z.enum(["new", "contacted", "qualified", "proposal", "won", "lost"]).optional(),
+  stage: z.enum(["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]).optional(),
   probability: z.number().min(0).max(100).optional(),
   expectedClose: z.string().optional(),
   assignedTo: z.string().optional(),

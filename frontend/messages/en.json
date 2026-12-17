@@ -808,6 +808,7 @@
     "downloadPdfIt": "Download PDF (IT)",
     "downloadPdfEn": "Download PDF (EN)",
     "confirmDelete": "Delete this proposal?",
+    "confirmSend": "Send this proposal to the client via email? This action cannot be undone.",
     "status": {
       "draft": "Draft",
       "sent": "Sent",

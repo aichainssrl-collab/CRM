@@ -24,7 +24,7 @@ export function KanbanCard({ deal, index }: { deal: Deal, index: number }) {
             <CardContent className="p-3">
               <div className="font-medium text-sm mb-2">{deal.title}</div>
               <div className="flex flex-col gap-1.5 mt-2">
-                {deal.value !== undefined && (
+                {deal.value != null && deal.value > 0 && (
                   <div className="flex items-center text-xs text-muted-foreground">
                     <Euro className="h-3 w-3 mr-1" />
                     {new Intl.NumberFormat(locale === "it" ? "it-IT" : "en-US", { style: "currency", currency: "EUR" }).format(deal.value)}

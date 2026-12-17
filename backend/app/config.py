@@ -87,6 +87,7 @@ class Settings(BaseSettings):
     SCHEDULER_SEQUENCES_INTERVAL: int = 900
     SCHEDULER_TASK_REMINDERS_INTERVAL: int = 3600
     SCHEDULER_APPOINTMENT_REMINDERS_INTERVAL: int = 900
+    SCHEDULER_WORKFLOWS_INTERVAL: int = 300  # CRM-18: workflow programmati ogni 5 min
 
     class Config:
         env_file = ".env"

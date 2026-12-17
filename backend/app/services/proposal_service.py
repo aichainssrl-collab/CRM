@@ -14,14 +14,24 @@ DEFAULT_TAX_RATE = 22.0
 
 
 def compute_totals(items: list[dict], tax_rate: float = DEFAULT_TAX_RATE) -> dict:
-    """Normalize line items and compute subtotal/tax/total."""
+    """Normalize line items and compute subtotal/tax/total.
+
+    CRM-13: separa totali una tantum e ricorrenti (es. 24.500€ + 3.600€/anno).
+    """
     normalized = []
     subtotal = 0.0
+    subtotal_recurring = 0.0
+    subtotal_one_time = 0.0
     for raw in items or []:
         qty = float(raw.get("quantity", 1) or 1)
         unit = float(raw.get("unitPrice", 0) or 0)
         line_total = round(qty * unit, 2)
+        billing = raw.get("billingType", "one_time")  # one_time | recurring
         subtotal += line_total
+        if billing == "recurring":
+            subtotal_recurring += line_total
+        else:
+            subtotal_one_time += line_total
         normalized.append(
             {
                 "productId": raw.get("productId"),
@@ -30,9 +40,12 @@ def compute_totals(items: list[dict], tax_rate: float = DEFAULT_TAX_RATE) -> dic
                 "quantity": qty,
                 "unitPrice": unit,
                 "total": line_total,
+                "billingType": billing,
             }
         )
     subtotal = round(subtotal, 2)
+    subtotal_one_time = round(subtotal_one_time, 2)
+    subtotal_recurring = round(subtotal_recurring, 2)
     if tax_rate is None or tax_rate == "":
         tax_rate = DEFAULT_TAX_RATE
     tax_rate = float(tax_rate)
@@ -41,6 +54,8 @@ def compute_totals(items: list[dict], tax_rate: float = DEFAULT_TAX_RATE) -> dic
     return {
         "items": normalized,
         "subtotal": subtotal,
+        "subtotalOneTime": subtotal_one_time,
+        "subtotalRecurring": subtotal_recurring,
         "taxRate": tax_rate,
         "taxAmount": tax_amount,
         "total": total,
@@ -49,7 +64,8 @@ def compute_totals(items: list[dict], tax_rate: float = DEFAULT_TAX_RATE) -> dic
 
 async def _next_number() -> str:
     year = utcnow().year
-    count = await db["proposals"].count_documents({"deletedAt": None})
+    # CRM-28: conta tutte le proposte (incluse cancellate) per numeri univoci
+    count = await db["proposals"].count_documents({})
     return f"PROP-{year}-{count + 1:04d}"
 
 
@@ -139,6 +155,13 @@ async def mark_accepted(proposal_id: str) -> Optional[dict]:
         {"$set": {"status": "accepted", "acceptedAt": now, "updatedAt": now}},
         return_document=True,
     )
+    # CRM-20: emetti trigger workflow per proposta accettata
+    if doc:
+        try:
+            from app.services import workflow_service
+            await workflow_service.run_workflows("proposal_accepted", _to_dict(doc), doc.get("createdBy", "system"))
+        except Exception:
+            pass
     return _to_dict(doc) if doc else None
 
 

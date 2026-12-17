@@ -40,6 +40,22 @@ function now() {
   return new Date();
 }
 
+// CRM-16: date relative — "+3d", "+7d", "+1w", "+2h", "+30m"
+function parseDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  const s = String(value).trim();
+  const m = s.match(/^\+(\d+)([mhdw])$/i);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    const unit = m[2].toLowerCase();
+    const ms = { m: 60000, h: 3600000, d: 86400000, w: 604800000 }[unit] || 0;
+    return new Date(Date.now() + n * ms);
+  }
+  const d = new Date(s.length === 10 ? s + "T09:00:00Z" : s);
+  return isNaN(d) ? null : d;
+}
+
 function result(data) {
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 }
@@ -103,7 +119,7 @@ const dealCreate = {
   leadId: z.string().optional().describe("ID lead collegato"),
   value: z.number().optional().describe("Valore economico"),
   currency: z.string().optional().describe("Valuta (default EUR)"),
-  stage: z.enum(["new", "contacted", "qualified", "proposal", "won", "lost"]).optional().describe("Fase = colonna della pipeline (new, contacted, qualified, proposal, won, lost). Default new"),
+  stage: z.enum(["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]).optional().describe("Fase = colonna della pipeline (new, contacted, qualified, proposal, negotiation, won, lost). Default new"),
   probability: z.number().min(0).max(100).optional().describe("Probabilità chiusura (%)"),
   expectedClose: z.string().optional().describe("Data chiusura prevista (ISO), campo letto dalla pipeline"),
   assignedTo: z.string().optional().describe("UID utente assegnatario"),
@@ -117,7 +133,7 @@ const dealUpdate = {
   leadId: z.string().optional(),
   value: z.number().optional(),
   currency: z.string().optional(),
-  stage: z.enum(["new", "contacted", "qualified", "proposal", "won", "lost"]).optional(),
+  stage: z.enum(["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]).optional(),
   probability: z.number().min(0).max(100).optional(),
   expectedClose: z.string().optional(),
   assignedTo: z.string().optional(),
@@ -294,7 +310,7 @@ server.tool(
       currency: data.currency || "EUR",
       ...data,
       stage: data.stage || "new",
-      expectedClose: data.expectedClose ? new Date(data.expectedClose) : null,
+      expectedClose: parseDate(data.expectedClose),
       deletedAt: null,
       createdAt: now(),
       updatedAt: now(),
@@ -310,7 +326,7 @@ server.tool(
   dealUpdate,
   async ({ id, ...fields }) => {
     const update = { ...fields, updatedAt: now() };
-    if (update.expectedClose) update.expectedClose = new Date(update.expectedClose);
+    if (update.expectedClose) update.expectedClose = parseDate(update.expectedClose);
     Object.keys(update).forEach((k) => update[k] === undefined && delete update[k]);
     const res = await col("deals").updateOne({ _id: id, deletedAt: null }, { $set: update });
     if (res.matchedCount === 0) return notFound("Deal", id);
@@ -382,12 +398,16 @@ server.tool(
       // e ordina/filtra per dueDate come data vera, non come stringa.
       assignedTo: data.assignedTo || process.env.CRM_DEFAULT_ASSIGNEE || "fFW6zJBJxCYQ77y0vXskwuFQEIH3",
       createdBy: "claude-mcp",
-      dueDate: data.dueDate ? new Date(data.dueDate.length === 10 ? data.dueDate + "T09:00:00Z" : data.dueDate) : null,
+      dueDate: parseDate(data.dueDate),
       deletedAt: null,
       createdAt: now(),
       updatedAt: now(),
     };
     await col("tasks").insertOne(doc);
+    // CRM-27: aggiorna taskCount sul lead collegato
+    if (doc.leadId) {
+      await col("leads").updateOne({ _id: doc.leadId }, { $inc: { taskCount: 1 }, $set: { updatedAt: now() } });
+    }
     return result({ created: true, task: cleanDoc(doc) });
   }
 );
@@ -399,7 +419,7 @@ server.tool(
   async ({ id, ...fields }) => {
     const update = { ...fields, updatedAt: now() };
     Object.keys(update).forEach((k) => update[k] === undefined && delete update[k]);
-    if (update.dueDate) update.dueDate = new Date(update.dueDate);
+    if (update.dueDate) update.dueDate = parseDate(update.dueDate);
     const res = await col("tasks").updateOne({ _id: id, deletedAt: null }, { $set: update });
     if (res.matchedCount === 0) return notFound("Task", id);
     const doc = await col("tasks").findOne({ _id: id });
@@ -541,6 +561,67 @@ server.tool(
       dealsByStage: Object.fromEntries(dealStats.map((s) => [s._id ?? "unknown", { count: s.count, totalValue: s.totalValue || 0 }])),
       tasksByStatus: Object.fromEntries(taskStats.map((s) => [s._id ?? "unknown", s.count])),
     });
+  }
+);
+
+// ── PRODOTTI (CRM-12) ─────────────────────────────────────────────
+
+server.tool(
+  "list_products",
+  "Elenca i prodotti del catalogo.",
+  {
+    search: z.string().optional().describe("Ricerca testuale su nome/descrizione"),
+    category: z.string().optional().describe("Filtra per categoria"),
+    isActive: z.boolean().optional().describe("Solo prodotti attivi"),
+    limit: z.number().min(1).max(100).default(50).describe("Numero max risultati"),
+  },
+  async ({ search, category, isActive, limit }) => {
+    const filter = { deletedAt: null };
+    if (category) filter.category = category;
+    if (isActive !== undefined) filter.isActive = isActive;
+    if (search) {
+      const r = { $regex: search, $options: "i" };
+      filter.$or = [{ name: r }, { description: r }, { sku: r }];
+    }
+    const docs = await col("products").find(filter).sort({ name: 1 }).limit(limit).toArray();
+    return result({ count: docs.length, products: cleanDocs(docs) });
+  }
+);
+
+server.tool(
+  "get_product",
+  "Recupera un prodotto per ID.",
+  { id: z.string().describe("ID del prodotto") },
+  async ({ id }) => {
+    const doc = await col("products").findOne({ _id: id, deletedAt: null });
+    if (!doc) return notFound("Prodotto", id);
+    return result(cleanDoc(doc));
+  }
+);
+
+server.tool(
+  "create_product",
+  "Crea un nuovo prodotto nel catalogo.",
+  {
+    name: z.string().describe("Nome prodotto"),
+    description: z.string().optional().describe("Descrizione"),
+    category: z.string().optional().describe("Categoria"),
+    price: z.number().optional().describe("Prezzo unitario"),
+    currency: z.string().optional().describe("Valuta (default EUR)"),
+    billingModel: z.string().optional().describe("one_time, recurring, usage"),
+    sku: z.string().optional().describe("Codice SKU"),
+  },
+  async (data) => {
+    const doc = {
+      _id: crypto.randomUUID(),
+      isActive: true,
+      ...data,
+      deletedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    await col("products").insertOne(doc);
+    return result({ created: true, product: cleanDoc(doc) });
   }
 );
 

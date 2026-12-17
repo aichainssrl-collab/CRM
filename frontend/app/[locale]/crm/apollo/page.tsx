@@ -13,7 +13,6 @@ import {
   useApolloSearch,
   useApolloImport,
   useApolloUsage,
-  type ApolloProspect,
   type ApolloSearchFilters,
 } from "@/hooks/useApollo";
 import { ImportedProspectsCard } from "@/components/crm/ImportedProspectsCard";

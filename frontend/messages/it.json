@@ -808,6 +808,7 @@
     "downloadPdfIt": "Scarica PDF (IT)",
     "downloadPdfEn": "Scarica PDF (EN)",
     "confirmDelete": "Eliminare questo preventivo?",
+    "confirmSend": "Inviare questo preventivo al cliente via email? L'azione è irreversibile.",
     "status": {
       "draft": "Bozza",
       "sent": "Inviato",

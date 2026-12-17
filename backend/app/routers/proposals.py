@@ -17,6 +17,7 @@ class ProposalItem(BaseModel):
     description: str = ""
     quantity: float = 1
     unitPrice: float = 0
+    billingType: str = "one_time"  # CRM-13: one_time | recurring
 
 
 class ProposalCreate(BaseModel):

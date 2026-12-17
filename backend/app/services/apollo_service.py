@@ -186,6 +186,8 @@ async def people_search(
             "page": page,
             "perPage": per_page,
             "mode": "mock",
+            # CRM-08: avviso chiaro che i dati sono demo
+            "warning": "APOLLO_API_KEY non configurata — risultati dimostrativi. Configura la chiave in Impostazioni → Integrazioni.",
         }
 
     payload = {

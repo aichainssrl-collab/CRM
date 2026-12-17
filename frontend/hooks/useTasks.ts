@@ -8,6 +8,7 @@ export interface Task {
   description?: string;
   type: string;
   priority: string;
+  status: string;
   dueDate: string;
   reminderAt?: string;
   assignedTo: string;

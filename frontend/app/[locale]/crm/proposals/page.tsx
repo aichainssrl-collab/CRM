@@ -63,6 +63,7 @@ export default function ProposalsPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [sendConfirmId, setSendConfirmId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
@@ -156,6 +157,16 @@ export default function ProposalsPage() {
       await deleteProposal.mutateAsync(id);
     } catch (error) {
       toast.error("Errore durante l'eliminazione", { description: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  async function handleSend(id: string) {
+    if (!confirm(t("confirmSend"))) return;
+    try {
+      await sendProposal.mutateAsync(id);
+      setSendConfirmId(null);
+    } catch (error) {
+      toast.error("Errore durante l'invio", { description: error instanceof Error ? error.message : String(error) });
     }
   }
 
@@ -292,7 +303,7 @@ export default function ProposalsPage() {
                           {locale === "en" ? t("downloadPdfIt") : t("downloadPdfEn")}
                         </DropdownMenuItem>
                         {p.status === "draft" && (
-                          <DropdownMenuItem onClick={() => sendProposal.mutate(p.id)}>
+                          <DropdownMenuItem onClick={() => handleSend(p.id)}>
                             <Send className="mr-2 h-4 w-4" />
                             {t("send")}
                           </DropdownMenuItem>

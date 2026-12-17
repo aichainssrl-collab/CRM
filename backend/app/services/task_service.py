@@ -75,6 +75,14 @@ async def complete_task(lead_id: str, task_id: str, completed_by: str) -> Option
         "userId": completed_by,
         "metadata": {"taskId": task_id},
     })
+    # CRM-20: emetti trigger workflow per task completato
+    try:
+        from app.services import workflow_service
+        task_dict = dict(doc)
+        task_dict["id"] = task_dict.pop("_id", task_id)
+        await workflow_service.run_workflows("task_completed", task_dict, completed_by)
+    except Exception:
+        pass
     doc = dict(doc)
     doc["id"] = doc.pop("_id")
     return doc

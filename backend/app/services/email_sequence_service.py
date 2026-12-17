@@ -269,6 +269,11 @@ async def _deliver_step(seq_id: str, enrollment_id: str, step_index: int) -> str
 
 async def _send_step(lead: dict, sequence: dict, enrollment_id: str, step_index: int) -> bool:
     """Send a single step email to a lead."""
+    # CRM-09: blocca invii a email segnaposto
+    email = (lead.get("email") or "").lower()
+    if "@placeholder" in email or email.endswith(".invalid"):
+        logger.warning("[SEQUENCE] Skip invio a email segnaposto: %s", email)
+        return False
     steps = sequence.get("steps", [])
     if step_index >= len(steps):
         return False
