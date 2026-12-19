@@ -276,6 +276,13 @@
     "markIncomplete": "Mark as incomplete",
     "deleteTask": "Delete task"
   },
+  "taskComments": {
+    "add": "Add comment",
+    "count": "{count} comments",
+    "loading": "Loading comments...",
+    "placeholder": "Write a comment...",
+    "send": "Send"
+  },
   "tasks": {
     "title": "Tasks",
     "subtitle": "Manage sales team activities",

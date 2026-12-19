@@ -276,6 +276,13 @@
     "markIncomplete": "Segna come non completato",
     "deleteTask": "Elimina task"
   },
+  "taskComments": {
+    "add": "Aggiungi commento",
+    "count": "{count} commenti",
+    "loading": "Caricamento commenti...",
+    "placeholder": "Scrivi un commento...",
+    "send": "Invia"
+  },
   "tasks": {
     "title": "Tasks",
     "subtitle": "Gestisci le attività del team commerciale",
