@@ -1,5 +1,5 @@
 from typing import Optional
-from app.schemas.task import TaskCreate, TaskUpdate
+from app.schemas.task import TaskCreate, TaskUpdate, TaskComment
 from app.services.db_service import db, utcnow, new_id
 from app.services.activity_service import append_activity
 from pymongo import DESCENDING
@@ -94,3 +94,43 @@ async def delete_task(lead_id: str, task_id: str) -> None:
         {"_id": task_id, "leadId": lead_id},
         {"$set": {"deletedAt": now, "updatedAt": now}},
     )
+
+
+async def add_task_comment(
+    lead_id: str, task_id: str, comment: TaskComment, user_id: str
+) -> Optional[dict]:
+    """Aggiunge un commento a un task."""
+    now = utcnow()
+    entry = {
+        "text": comment.text,
+        "userId": user_id,
+        "createdAt": now,
+    }
+    doc = await db["tasks"].find_one_and_update(
+        {"_id": task_id, "leadId": lead_id, "deletedAt": None},
+        {"$push": {"comments": entry}, "$set": {"updatedAt": now}},
+        return_document=True,
+    )
+    if not doc:
+        return None
+    # Log anche nella timeline del lead
+    await append_activity(lead_id, {
+        "type": "note",
+        "title": f"Commento su task: {doc.get('title', '')}",
+        "userId": user_id,
+        "body": comment.text,
+    })
+    doc = dict(doc)
+    doc["id"] = doc.pop("_id")
+    return doc
+
+
+async def list_task_comments(lead_id: str, task_id: str) -> Optional[list[dict]]:
+    """Elenca i commenti di un task."""
+    doc = await db["tasks"].find_one(
+        {"_id": task_id, "leadId": lead_id, "deletedAt": None},
+        {"comments": 1},
+    )
+    if not doc:
+        return None
+    return doc.get("comments") or []
